@@ -18,6 +18,10 @@ Keep generated code, function registration tables and the revision-specific prof
 
 The corrected streaming PCM reached a raw correlation above 0.999999 on two channels against an independent ADX decode. The early track in the final mixer correlated at 0.985–0.990 across four measured stereo segments against the PCSX2 recording. The closed-loop mixer measured 47/47 active seconds against the 85% gate. The actual launcher cleared inherited mute and delivered 12 consecutive seconds to the Windows session before the owner confirmed listening.
 
+## Guest string formatting
+
+The game's `vsprintf` at `0x122DD0` formats through a string FILE on the guest stack and calls `vfprintf` at `0x121580`. The host `vfprintf` stub accepts only host file handles, so every call failed and left the fight HUD's stage-number text empty. Keep `vsprintf@0x00122DD0` in the private profile's `stubs`. When updating older generated output, run `python -m tools.runtime.bind_host_stub <runner dir> 0x122dd0 vsprintf`; `--check` reports a missing binding with exit code 1. Issue #11's current-build recording then ran with no `vfprintf` or `vsprintf` errors. See `docs/runtime.md`.
+
 ## Replay integration evidence
 
 The first replay implementation reached the requested end field but supplied input only to SIO2. The active KOF XI build uses the EE `scePadRead` stub and the native pad backend. The installed replay source supplies the same packets to that backend as well. The runtime trace records the emulated field used when each controller word changes. The main-menu, character-selection and fight checks use private presentation captures. The 1,000-field replay is an input and end-of-file smoke test. It ends early in boot.

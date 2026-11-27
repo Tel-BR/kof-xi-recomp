@@ -9,7 +9,7 @@
 | Play a specific power-on recording | `run_replay.bat "path\to\recording.p2m2"` |
 | Rebuild an already configured GPU checkout | `build_runtime.bat` |
 
-Both launchers use the Release runner under `private/tools/PS2Recomp-Fixer/build/ps2recomp/ps2xRuntime/Release` and read the adjacent `game.ini`. The user's disc, extracted boot ELF, recordings, and logs stay under `private/`. The no-argument replay uses the local `ticket19.p2m2`, or `ticket19_trunc1000.p2m2` if only the short capture exists.
+Both launchers use the Release runner under `private/tools/PS2Recomp-Fixer/build/ps2recomp/ps2xRuntime/Release` and read the adjacent `game.ini`. The user's disc, extracted boot ELF, recordings, and logs stay under `private/`. The no-argument replay uses the local `issue11_2026-11-26.p2m2`, the current-build recording from issue #11. Without it, the launcher falls back to the retired `ticket19.p2m2`, then to `ticket19_trunc1000.p2m2`.
 
 The runtime reads both recorded controller packets at the emulated VSync, including analog axes and pressures. The runner closes at the file's declared length. Savestate-based recordings require emulator state and are rejected. The GPU port and the Reference Emulator start the game through different boot paths. The replay's timing follows the recording tables, and visual or game-state parity needs a separate comparison.
 
@@ -132,6 +132,14 @@ if ($LASTEXITCODE -or -not (Select-String -Path "$audit/stdout.log" -Pattern '^U
 - The staged runner and GS DLL in `replay-check/runner` matched the build artifacts by SHA-256. The short replay used PCSX2 GS with DirectX 11 and ended at VSync 1,000. The full replay captures confirmed the title and main menu, and the runner exited with code 0 at VSync 11,782. The full log still contains guest `vfprintf` diagnostics.
 - The local symbol export validated 25,243 records. The rebuilt recompiler processed 25,243 functions into a separate empty directory with zero unhandled instructions, zero decode failures and 135 warnings. The regenerated sources and registration table differ from the configured inputs linked into the new runner. See `generation-check/stdout.log`. All 52 repository Python tests passed using the existing fixtures.
 
+### Issue #11 validation on 2026-11-26
+
+- The owner's `ticket19.p2m2` is retired as the current-build verification recording. It and its short copy stay in `private/tools/pcsx2/`, with archived copies, SHA-256 sums and the last current-build logs in `private/replays/retired-2026-11-26/`. Do not delete them without a separate decision.
+- A new Reference Scenario, `issue11_2026-11-26.p2m2`, was recorded from power-on in the Reference Emulator (PCSX2 v2.8.2) with cheats off: 12,365 frames from boot through ARCADE PLAY, character and order selection to the first fight. The per-game cheats used for ticket 14 were switched off for the recording and restored afterwards.
+- The installed GPU runner reached VSync 12,365 with the new recording and logged 4,811 `vfprintf error` lines. Almost all came from the fight HUD's stage-number text, which the game builds with its own `vsprintf` at `0x122DD0`. That function formats through a string FILE on the guest stack, and the host `vfprintf` stub at `0x121580` rejects it. The text was missing from the native fight HUD, while the Reference Emulator showed it.
+- `python -m tools.runtime.bind_host_stub <runner dir> 0x122dd0 vsprintf` binds that function to the existing host `vsprintf` handler. The private profile lists `vsprintf@0x00122DD0` among its stubs, so a new generation produces the same binding. After an incremental rebuild, the same recording reached VSync 12,365 with no `vfprintf` or `vsprintf` errors, and the stage text appeared in the native fight HUD. The previous runner is kept as `ps2EntryRunner.pre-issue11.exe`.
+- The native run and the Reference Emulator reached different fights from the same recording: a different stage and opponent team. Both native runs matched each other. That divergence is outside this issue.
+
 ## Executar no Windows
 
 | Ação | Comando |
@@ -141,7 +149,7 @@ if ($LASTEXITCODE -or -not (Select-String -Path "$audit/stdout.log" -Pattern '^U
 | Rodar uma gravação específica iniciada do boot | `run_replay.bat "caminho\para\gravacao.p2m2"` |
 | Recompilar um checkout GPU já configurado | `build_runtime.bat` |
 
-Os dois launchers usam o runner Release em `private/tools/PS2Recomp-Fixer/build/ps2recomp/ps2xRuntime/Release` e leem o `game.ini` ao lado do executável. O disco do usuário, o ELF extraído, as gravações e os logs ficam em `private/`. O replay sem argumento usa o arquivo local `ticket19.p2m2`, ou `ticket19_trunc1000.p2m2` quando só a gravação curta está disponível.
+Os dois launchers usam o runner Release em `private/tools/PS2Recomp-Fixer/build/ps2recomp/ps2xRuntime/Release` e leem o `game.ini` ao lado do executável. O disco do usuário, o ELF extraído, as gravações e os logs ficam em `private/`. O replay sem argumento usa o arquivo local `issue11_2026-11-26.p2m2`, a gravação do build atual feita na issue #11. Sem ele, o launcher recorre ao `ticket19.p2m2` aposentado e depois ao `ticket19_trunc1000.p2m2`.
 
 O runtime lê os pacotes gravados dos dois controles no VSync emulado, incluindo os eixos analógicos e as pressões. O runner encerra na duração declarada no arquivo. Replays iniciados de savestate são rejeitados porque dependem do estado do emulador. O port GPU e o Emulador de referência iniciam o jogo por caminhos diferentes. O replay segue os campos gravados e a equivalência visual ou de estado exige uma comparação à parte.
 
@@ -163,3 +171,11 @@ O build usa as fontes geradas já instaladas no checkout do Fixer. O último blo
 - O primeiro build herdou `PS2X_ENABLE_AGRESSIVE_LOGS=ON` do padrão do Fixer e registrou cada transferência SIF durante o replay. Fixar `OFF` reproduz a configuração GPU instalada. No campo 900 do replay completo, a taxa medida passou de 11,8 para cerca de 60 campos por segundo após a correção do build.
 - O runner e a DLL do GS em `replay-check/runner` tiveram os hashes conferidos contra os artefatos recém-compilados. O replay curto usou PCSX2 GS com DirectX 11 e terminou no VSync 1.000. As capturas do replay completo confirmaram a tela inicial e o menu principal, e o runner saiu com código 0 no VSync 11.782. O log completo ainda contém diagnósticos de `vfprintf` do guest.
 - A tabela de símbolos passou com 25.243 registros. O recompilador recém-compilado processou 25.243 funções em uma pasta vazia, com zero instruções não tratadas, zero falhas de decodificação e 135 avisos. As fontes e a tabela de registro recém-geradas diferem das entradas configuradas usadas na linkedição do runner novo. O relatório está em `generation-check/stdout.log`. Os 52 testes Python do repositório passaram com as entradas de teste existentes.
+
+### Validação da issue #11 em 26/11/2026
+
+- O `ticket19.p2m2` gravado pelo dono deixou de ser a gravação de verificação do build atual. Ele e a cópia curta continuam em `private/tools/pcsx2/`, com cópias arquivadas, somas SHA-256 e os últimos logs do build atual em `private/replays/retired-2026-11-26/`. Não apague esses arquivos sem uma decisão separada.
+- Um novo Cenário de referência, `issue11_2026-11-26.p2m2`, foi gravado a partir do boot no Emulador de referência (PCSX2 v2.8.2) sem trapaças: 12.365 quadros do boot até a primeira luta, passando por ARCADE PLAY, seleção de personagens e ordem. As trapaças do jogo usadas no ticket 14 foram desligadas para a gravação e religadas depois.
+- O runner GPU instalado chegou ao VSync 12.365 com a gravação nova e registrou 4.811 linhas `vfprintf error`. Quase todas vinham do texto com o número da fase no HUD da luta, que o jogo monta com o próprio `vsprintf` em `0x122DD0`. Essa função formata por um FILE de string na pilha do guest, e o stub de `vfprintf` do PC em `0x121580` o rejeita. O texto faltava no HUD da luta nativa, enquanto o Emulador de referência o mostrava.
+- `python -m tools.runtime.bind_host_stub <pasta do runner> 0x122dd0 vsprintf` liga essa função ao handler `vsprintf` que já existe no PC. O perfil privado lista `vsprintf@0x00122DD0` entre os stubs, para que uma nova geração produza a mesma ligação. Depois de um build incremental, a mesma gravação chegou ao VSync 12.365 sem erros de `vfprintf` ou `vsprintf`, e o texto da fase apareceu no HUD da luta nativa. O runner anterior foi guardado como `ps2EntryRunner.pre-issue11.exe`.
+- A execução nativa e o Emulador de referência chegaram a lutas diferentes com a mesma gravação: outra fase e outro time adversário. As duas execuções nativas coincidiram entre si. Essa divergência está fora do escopo desta issue.

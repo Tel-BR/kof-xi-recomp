@@ -2,8 +2,10 @@
 setlocal
 cd /d "%~dp0"
 set "DOD_MUTE="
-set "REPLAY=private\tools\pcsx2\ticket19.p2m2"
+set "REPLAY=private\tools\pcsx2\issue11_2026-11-26.p2m2"
+if not exist "%REPLAY%" set "REPLAY=private\tools\pcsx2\ticket19.p2m2"
 if not exist "%REPLAY%" set "REPLAY=private\tools\pcsx2\ticket19_trunc1000.p2m2"
+if /i not "%REPLAY%"=="private\tools\pcsx2\issue11_2026-11-26.p2m2" if "%~1"=="" echo Aviso: replay atual ausente; usando a gravacao aposentada %REPLAY%.
 if not "%~1"=="" (
     set "REPLAY=%~1"
 ) else if not exist "%REPLAY%" (
