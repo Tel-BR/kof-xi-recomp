@@ -58,21 +58,26 @@ def verify_sha256(path: Path, expected: str) -> None:
         raise SetupError(f"{path.name}: SHA-256 {actual}, expected {expected.lower()}")
 
 
-SETTINGS_DIR_LINE = re.compile(r"^VMARGS=-Dapplication\.settingsdir=[^\r\n]*", re.MULTILINE)
+def _set_launch_property(text: str, key: str, value: Path) -> str:
+    newline = "\r\n" if "\r\n" in text else "\n"
+    line = key + str(value).replace("\\", "/")
+    pattern = re.compile("^" + re.escape(key) + r"[^\r\n]*", re.MULTILINE)
+    if pattern.search(text):
+        return pattern.sub(lambda _: line, text, count=1)
+    if text and not text.endswith(newline):
+        text += newline
+    return text + line + newline
 
 
-def with_ghidra_settings_dir(launch_properties: str, settings_dir: Path) -> str:
-    """Point Ghidra's user settings (and its OSGi cache) at a private folder.
+def ghidra_launch_properties(text: str, jdk: Path, settings_dir: Path) -> str:
+    """Pin headless Ghidra to the private JDK and a private settings folder.
 
-    Without it, headless Ghidra shares %APPDATA%\\ghidra with any other Ghidra on the machine.
+    Without the JDK override, a fresh machine has no saved JDK choice and headless Ghidra fails
+    with "Failed to find a supported JDK". Without the settings folder, it shares
+    %APPDATA%\\ghidra (and its OSGi cache) with any other Ghidra on the machine.
     """
-    newline = "\r\n" if "\r\n" in launch_properties else "\n"
-    line = "VMARGS=-Dapplication.settingsdir=" + str(settings_dir).replace("\\", "/")
-    if SETTINGS_DIR_LINE.search(launch_properties):
-        return SETTINGS_DIR_LINE.sub(lambda _: line, launch_properties)
-    if launch_properties and not launch_properties.endswith(newline):
-        launch_properties += newline
-    return launch_properties + line + newline
+    text = _set_launch_property(text, "JAVA_HOME_OVERRIDE=", jdk)
+    return _set_launch_property(text, "VMARGS=-Dapplication.settingsdir=", settings_dir)
 
 
 def find_iso(iso: Optional[Path], private: Path) -> Path:
@@ -245,10 +250,11 @@ def fetch_tools(layout: Layout) -> None:
 def isolate_ghidra_settings(layout: Layout) -> None:
     launch = require_private(layout.tools / "ghidra" / "support" / "launch.properties", layout.private)
     text = launch.read_text(encoding="utf-8")
-    updated = with_ghidra_settings_dir(text, (layout.tools / "ghidra_settings").resolve())
+    updated = ghidra_launch_properties(text, (layout.tools / manifest.DOWNLOADS[0].name).resolve(),
+                                       (layout.tools / "ghidra_settings").resolve())
     if updated != text:
         launch.write_text(updated, encoding="utf-8", newline="")
-        log("[tools] Ghidra settings point to private/tools/ghidra_settings")
+        log("[tools] Ghidra pinned to private/tools/jdk21 and private/tools/ghidra_settings")
 
 
 def _patch_state() -> str:
