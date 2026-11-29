@@ -58,6 +58,23 @@ def verify_sha256(path: Path, expected: str) -> None:
         raise SetupError(f"{path.name}: SHA-256 {actual}, expected {expected.lower()}")
 
 
+SETTINGS_DIR_LINE = re.compile(r"^VMARGS=-Dapplication\.settingsdir=[^\r\n]*", re.MULTILINE)
+
+
+def with_ghidra_settings_dir(launch_properties: str, settings_dir: Path) -> str:
+    """Point Ghidra's user settings (and its OSGi cache) at a private folder.
+
+    Without it, headless Ghidra shares %APPDATA%\\ghidra with any other Ghidra on the machine.
+    """
+    newline = "\r\n" if "\r\n" in launch_properties else "\n"
+    line = "VMARGS=-Dapplication.settingsdir=" + str(settings_dir).replace("\\", "/")
+    if SETTINGS_DIR_LINE.search(launch_properties):
+        return SETTINGS_DIR_LINE.sub(lambda _: line, launch_properties)
+    if launch_properties and not launch_properties.endswith(newline):
+        launch_properties += newline
+    return launch_properties + line + newline
+
+
 def find_iso(iso: Optional[Path], private: Path) -> Path:
     if iso is not None:
         if not iso.is_file():
@@ -225,6 +242,15 @@ def fetch_tools(layout: Layout) -> None:
             z.extractall(require_private(extensions, layout.private))
 
 
+def isolate_ghidra_settings(layout: Layout) -> None:
+    launch = require_private(layout.tools / "ghidra" / "support" / "launch.properties", layout.private)
+    text = launch.read_text(encoding="utf-8")
+    updated = with_ghidra_settings_dir(text, (layout.tools / "ghidra_settings").resolve())
+    if updated != text:
+        launch.write_text(updated, encoding="utf-8", newline="")
+        log("[tools] Ghidra settings point to private/tools/ghidra_settings")
+
+
 def _patch_state() -> str:
     lines = [manifest.FIXER_COMMIT]
     for name in manifest.patch_files():
@@ -349,6 +375,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         cmake = check_prerequisites(layout)
         extract_disc(layout, args.iso)
         fetch_tools(layout)
+        isolate_ghidra_settings(layout)
         prepare_fixer(layout)
         build_tools(layout, cmake)
         export_symbols(layout)

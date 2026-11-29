@@ -11,6 +11,7 @@ from tools.setup.setup_runtime import (
     render_template,
     require_private,
     verify_sha256,
+    with_ghidra_settings_dir,
 )
 
 TEMPLATES = REPO_ROOT / "tools" / "setup" / "templates"
@@ -43,7 +44,9 @@ class CommittedTemplateTests(unittest.TestCase):
         rendered = render_template(
             self.profile, {"ELF": Path("e"), "SYMBOLS_CSV": Path("s"), "RUNNER_DIR": Path("r")}
         )
-        self.assertNotIn("@", rendered.split("[mmio]")[0].replace("@0x", ""))
+        self.assertIn('input = "e"', rendered)
+        self.assertIn('ghidra_output = "s"', rendered)
+        self.assertIn('output = "r/"', rendered)
 
     def test_profile_contains_no_machine_specific_path(self):
         for marker in ("C:/", "C:\\", "Users/", "Admin"):
@@ -126,6 +129,20 @@ class FindIsoTests(unittest.TestCase):
             (private / "ps2" / "b.iso").write_bytes(b"x")
             with self.assertRaises(SetupError):
                 find_iso(None, private)
+
+
+class GhidraSettingsTests(unittest.TestCase):
+    def test_adds_a_private_settings_dir_once(self):
+        text = "MAXMEM=4G\r\n\r\nVMARGS=-Djava.awt.headless=true\r\n"
+        once = with_ghidra_settings_dir(text, Path(r"C:\k\private\tools\ghidra_settings"))
+        self.assertIn("VMARGS=-Dapplication.settingsdir=C:/k/private/tools/ghidra_settings\r\n", once)
+        self.assertIn("VMARGS=-Djava.awt.headless=true", once)
+        self.assertEqual(with_ghidra_settings_dir(once, Path(r"C:\k\private\tools\ghidra_settings")), once)
+
+    def test_replaces_a_settings_dir_from_another_checkout(self):
+        text = "VMARGS=-Dapplication.settingsdir=C:/old/private/tools/ghidra_settings\n"
+        result = with_ghidra_settings_dir(text, Path("C:/new/private/tools/ghidra_settings"))
+        self.assertEqual(result, "VMARGS=-Dapplication.settingsdir=C:/new/private/tools/ghidra_settings\n")
 
 
 class RequirePrivateTests(unittest.TestCase):
