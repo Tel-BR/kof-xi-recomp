@@ -256,10 +256,10 @@ def prepare_fixer(layout: Layout) -> None:
         layout, "fixer-deps", cwd=fixer)
     layout.runner_src.mkdir(parents=True, exist_ok=True)
     shutil.copyfile(fixer / "examples" / "generic_runner" / "main.cpp", layout.runner_src / "main.cpp")
-    for name in manifest.patch_files():
-        log(f"[fixer] applying {name}")
-        run(["git", "-C", fixer, "apply", "--whitespace=nowarn", REPO_ROOT / "tools" / "runtime" / "patches" / name],
-            layout, "fixer-patches", append=True)
+    # One git apply call applies the series atomically: if any patch fails, none is applied.
+    log("[fixer] applying " + ", ".join(manifest.patch_files()))
+    patches = [REPO_ROOT / "tools" / "runtime" / "patches" / name for name in manifest.patch_files()]
+    run(["git", "-C", fixer, "apply", "--whitespace=nowarn", *patches], layout, "fixer-patches")
     layout.patch_marker.write_text(state)
 
 

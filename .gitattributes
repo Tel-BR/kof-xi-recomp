@@ -1,2 +1,9 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Runtime patches are applied with git apply by setup.bat: keep them LF on every checkout,
+# whatever core.autocrlf says, or git apply reports them as corrupt.
+*.patch text eol=lf
+
+# cmd.exe batch files stay CRLF.
+*.bat text eol=crlf
