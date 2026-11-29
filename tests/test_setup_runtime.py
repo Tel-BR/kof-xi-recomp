@@ -97,6 +97,10 @@ class SymbolsTemplateTests(unittest.TestCase):
         self.assertEqual(lines[0], b"Name,Start,End,Size")
         self.assertTrue(any(b",0x001FB188," in line for line in lines))
 
+    def test_symbols_cover_the_code_tail_called_every_frame(self):
+        # 0x280830 runs every frame from the main loop; without it the port shows a black screen.
+        self.assertIn(b"FUN_00280830,0x00280830,", self.template.read_bytes())
+
     def test_install_copies_once_and_refuses_a_different_existing_file(self):
         with tempfile.TemporaryDirectory() as d:
             private = Path(d) / "private"

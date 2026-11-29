@@ -28,10 +28,12 @@ def patch_files():
     return [f"ps2recomp-fixer-{name}.patch" for name in PATCH_ORDER]
 
 
-# private/symbols.csv that generated the installed runner, committed byte for byte at the owner's
-# decision (issue #4): a fresh headless Ghidra export does not reproduce it.
+# The symbol map behind the installed runner, committed byte for byte at the owner's decision
+# (issue #4): private/symbols.csv from the 2026-11-21 export plus the 66 code-tail entries
+# (0x280830-0x282000) merged for the black-screen fix. A fresh headless Ghidra export does not
+# reproduce it.
 SYMBOLS_TEMPLATE = "symbols.csv"
-SYMBOLS_SHA256 = "04f45e7a66d75058950a9f4b844abfc29d01d3e1fa2dfa5d5105094a348dde6b"
+SYMBOLS_SHA256 = "f85abd45e2146b793fa1607494c4cb1ae12abcf5dcca31d8f726a2f58ee883ea"
 
 
 # CMake options of the installed GPU build (private/tools/PS2Recomp-Fixer/build/ps2recomp).
