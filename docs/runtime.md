@@ -7,6 +7,7 @@
 | Play with the installed GPU build | `run_game.bat` |
 | Run the local Reference Scenario | `run_replay.bat` |
 | Play a specific power-on recording | `run_replay.bat "path\to\recording.p2m2"` |
+| Set up a fresh clone with your own disc | `setup.bat --iso "path\to\KOF XI.iso"` |
 | Rebuild an already configured GPU checkout | `build_runtime.bat` |
 
 Both launchers use the Release runner under `private/tools/PS2Recomp-Fixer/build/ps2recomp/ps2xRuntime/Release` and read the adjacent `game.ini`. The user's disc, extracted boot ELF, recordings, and logs stay under `private/`. The no-argument replay uses the local `issue11_2026-11-26.p2m2`, the current-build recording from issue #11. Without it, the launcher falls back to the retired `ticket19.p2m2`, then to `ticket19_trunc1000.p2m2`.
@@ -15,7 +16,44 @@ The runtime reads both recorded controller packets at the emulated VSync, includ
 
 The two interactive batches clear the automated test mute before starting the runner. Their logs are in `private/fixer-port/`.
 
-## Clean build from a configured checkout
+## Clean setup from a fresh clone
+
+[Issue #4](https://github.com/Tel-BR/kof-xi-recomp/issues/4) covers the Windows x64 GPU build. Install Visual Studio 2022 (Build Tools are enough) with the C++ workload, CMake 3.24+, Python 3.9+ and Git. Then, from a new clone, with your own KOF XI US disc image (SLUS-21687 v1.00):
+
+```bat
+git clone https://github.com/Tel-BR/kof-xi-recomp.git
+cd kof-xi-recomp
+setup.bat --iso "C:\path\to\your\KOF XI.iso"
+build_runtime.bat
+```
+
+Without `--iso`, setup uses the only `.iso` in `private\ps2\`. `setup.bat` runs `tools/setup/setup_runtime.py`. Every step is skipped when it has already finished, so a failed setup can simply be run again. Everything it creates stays under `private/`, and each step's log is in `private/setup-logs/`.
+
+1. Checks Windows, Python, Git, CMake and the Visual Studio C++ x64 tools.
+2. Extracts the disc into `private/extracted/` and checks the SHA-1 of `SLUS_216.87`.
+3. Clones PS2Recomp-Fixer at `c5a71482dd99f1351bd1ac9d9549098645ddf12c` into `private/tools/`, runs its `fetch_deps.ps1`, copies `examples/generic_runner/main.cpp` into the runner folder and applies the five patches from `tools/runtime/patches/` in one atomic `git apply`. The order is in `tools/setup/manifest.py`.
+4. Builds the PCSX2 microVU library, the GS DLL and the recompiler, and configures the runtime build with the options of the installed GPU build (`PS2X_ENABLE_AGRESSIVE_LOGS=OFF`).
+5. Copies the committed symbol map to `private/symbols.csv` and checks its SHA-256. It does not overwrite a different file there.
+6. Renders the committed profile to `private/fixer-port/recomp_fixer.toml` and generates the runner sources. Generation must report `Unhandled instructions: 0`.
+7. Puts the GS DLL, its resources, SDL2 and a new `game.ini` next to the runner. An existing `private/fixer-port/game.ini` is kept.
+
+`build_runtime.bat` then builds `ps2EntryRunner`, and `run_game.bat` and `run_replay.bat` launch it as described above. The runner rebuilt this way does not yet play: it stays on the boot screen (see the validation below).
+
+The recompiler profile and the symbol map are committed as `tools/setup/templates/recomp_fixer.toml.in` and `tools/setup/templates/symbols.csv` at the owner's decision. They hold only addresses and symbol names. The disc is still the only source of game code and assets. The symbol map is the one behind the installed runner: the 2026-11-21 Ghidra export plus the 66 code-tail entries from `0x280830` to `0x282000`. A fresh headless export from the same disc does not reproduce it (see the validation below). `tools.symbols.export_symbols` still needs Ghidra 12.2 with JDK 25 in `private/tools/`.
+
+### Issue #4 fresh-clone validation on 2026-11-29
+
+- A new clone of `fix/black-screen` ran `setup.bat` with the owner's disc in about 10 minutes. `build_runtime.bat` then built `ps2EntryRunner` in about 20 minutes, once `4048aa2` installed the generated headers. No step outside the two batch files was needed.
+- The fresh runs exposed manual steps the installed checkout depended on. Runtime patches checked out as CRLF broke `git apply`. The `KOF_GS_DISPFIX` display rewrite and the `DOD_IMAGE_TRACE` diagnostics existed only as local edits; they are now `ps2recomp-fixer-gs-display-and-trace.patch`. The generated declaration headers had been copied by hand into `ps2xRuntime/include`. Headless Ghidra relied on a hand-edited `launch.properties` that selected JDK 25 and a private settings folder. Setup now covers the first three; the fourth matters only for `export_symbols`, which setup no longer runs.
+- With the five patches, every patched Fixer source matches the installed tree, ignoring line endings.
+- A fresh headless Ghidra export from the same disc does not reproduce the installed symbol map. It lacks 37 entries, including `0x1FB188`, adds 66 and differs in 91. Setup therefore uses the committed map.
+- The generated runner sources differ from the installed ones in 6,004 of 25,273 files, and the installed tree also has a hand-added `zz_code_tail_0x280830.cpp`. The installed sources come from older generator states plus incremental repairs. The pinned generator now emits syscall wrappers such as `CreateSema` as inline `syscall` code instead of host stub calls, for example.
+- Result: the rebuilt runner passes the short replay with PCSX2 GS, reaches VSync 1,000 and exits with code 0. With the issue #11 recording it reaches VSync 12,365 and exits with code 0, with no `vfprintf` or `vsprintf` errors. But it never leaves the boot screen. Its presentation captures show the boot logo for the whole run, while the installed runner reaches the title screen and character select within a minute. In the first minute the installed runner logs 73 SIF RPC calls and 64 CD reads. The rebuilt runner logs no RPC calls and 4 CD reads in the whole run.
+- So the setup pipeline is reproducible from a fresh clone, but the generated game code is not yet equivalent to the installed runtime. The next step is to find why the rebuilt runner stalls before its first SIF RPC call.
+
+## Clean build from a configured checkout (manual, 2026-11-26)
+
+This was the manual procedure before `setup.bat`. It builds into a separate folder from inputs that are already configured.
 
 [Issue #4](https://github.com/Tel-BR/kof-xi-recomp/issues/4) covers the Windows x64 GPU build. Start with Visual Studio 2022 Build Tools with the C++ workload, CMake 3.24+, Python 3, and the configured PS2Recomp-Fixer checkout under `private/tools/` at `c5a71482dd99f1351bd1ac9d9549098645ddf12c`. It must have the runtime patches, downloaded dependencies, the private generated runner sources and registration table, and a local `game.ini` with `renderer = pcsx2`, `vu1 = microvu`, and absolute paths to the owner's ELF and disc image. For validation, have both local replay recordings in `private/tools/pcsx2/`. See the [GPU runtime milestone](agents/gpu-runtime-milestone.md) for the patch order and local profile requirements.
 
@@ -147,6 +185,7 @@ if ($LASTEXITCODE -or -not (Select-String -Path "$audit/stdout.log" -Pattern '^U
 | Jogar com o build GPU instalado | `run_game.bat` |
 | Rodar o Cenário de referência local | `run_replay.bat` |
 | Rodar uma gravação específica iniciada do boot | `run_replay.bat "caminho\para\gravacao.p2m2"` |
+| Montar um clone novo com o seu próprio disco | `setup.bat --iso "caminho\para\KOF XI.iso"` |
 | Recompilar um checkout GPU já configurado | `build_runtime.bat` |
 
 Os dois launchers usam o runner Release em `private/tools/PS2Recomp-Fixer/build/ps2recomp/ps2xRuntime/Release` e leem o `game.ini` ao lado do executável. O disco do usuário, o ELF extraído, as gravações e os logs ficam em `private/`. O replay sem argumento usa o arquivo local `issue11_2026-11-26.p2m2`, a gravação do build atual feita na issue #11. Sem ele, o launcher recorre ao `ticket19.p2m2` aposentado e depois ao `ticket19_trunc1000.p2m2`.
@@ -155,11 +194,48 @@ O runtime lê os pacotes gravados dos dois controles no VSync emulado, incluindo
 
 Os dois batches interativos limpam o mudo dos testes automatizados ao iniciar o runner. Os logs ficam em `private/fixer-port/`.
 
-## Reconstrução limpa a partir de um checkout configurado
+## Setup limpo a partir de um clone novo
+
+A [issue #4](https://github.com/Tel-BR/kof-xi-recomp/issues/4) cobre o build GPU para Windows x64. Instale o Visual Studio 2022 (o Build Tools basta) com a carga de trabalho de C++, CMake 3.24+, Python 3.9+ e Git. Depois, num clone novo e com a sua própria imagem do disco americano de KOF XI (SLUS-21687 v1.00):
+
+```bat
+git clone https://github.com/Tel-BR/kof-xi-recomp.git
+cd kof-xi-recomp
+setup.bat --iso "C:\caminho\para\o\seu\KOF XI.iso"
+build_runtime.bat
+```
+
+Sem `--iso`, o setup usa o único `.iso` em `private\ps2\`. O `setup.bat` roda `tools/setup/setup_runtime.py`. Cada etapa já concluída é pulada, então um setup que falhou pode ser rodado de novo. Tudo o que ele cria fica em `private/`, e o log de cada etapa fica em `private/setup-logs/`.
+
+1. Confere Windows, Python, Git, CMake e as ferramentas C++ x64 do Visual Studio.
+2. Extrai o disco em `private/extracted/` e confere o SHA-1 do `SLUS_216.87`.
+3. Clona o PS2Recomp-Fixer na revisão `c5a71482dd99f1351bd1ac9d9549098645ddf12c` em `private/tools/`, roda o `fetch_deps.ps1` dele, copia `examples/generic_runner/main.cpp` para a pasta do runner e aplica os cinco patches de `tools/runtime/patches/` num único `git apply` atômico. A ordem está em `tools/setup/manifest.py`.
+4. Compila a biblioteca microVU do PCSX2, a DLL do GS e o recompilador, e configura o build do runtime com as opções do build GPU instalado (`PS2X_ENABLE_AGRESSIVE_LOGS=OFF`).
+5. Copia o mapa de símbolos versionado para `private/symbols.csv` e confere o SHA-256. Não sobrescreve um arquivo diferente que já esteja lá.
+6. Preenche o perfil versionado em `private/fixer-port/recomp_fixer.toml` e gera as fontes do runner. A geração precisa registrar `Unhandled instructions: 0`.
+7. Coloca a DLL do GS, os recursos dela, o SDL2 e um `game.ini` novo ao lado do runner. Um `private/fixer-port/game.ini` existente é mantido.
+
+Em seguida, o `build_runtime.bat` compila o `ps2EntryRunner`, e o `run_game.bat` e o `run_replay.bat` o executam como descrito acima. O runner recompilado assim ainda não joga: fica na tela de boot (veja a validação abaixo).
+
+O perfil do recompilador e o mapa de símbolos estão no git como `tools/setup/templates/recomp_fixer.toml.in` e `tools/setup/templates/symbols.csv`, por decisão do dono. Eles contêm só endereços e nomes de símbolos. O disco continua sendo a única fonte de código e assets do jogo. O mapa de símbolos é o que gerou o runner instalado: o export do Ghidra de 21/11/2026 mais as 66 entradas do final do código, de `0x280830` a `0x282000`. Um export headless novo a partir do mesmo disco não o reproduz (veja a validação abaixo). O `tools.symbols.export_symbols` continua exigindo o Ghidra 12.2 com o JDK 25 em `private/tools/`.
+
+### Validação da issue #4 com clone novo em 29/11/2026
+
+- Um clone novo do `fix/black-screen` rodou o `setup.bat` com o disco do dono em cerca de 10 minutos. Em seguida, o `build_runtime.bat` compilou o `ps2EntryRunner` em cerca de 20 minutos, depois que o `4048aa2` passou a instalar os headers gerados. Nenhum passo fora dos dois batches foi necessário.
+- As execuções em clones novos revelaram passos manuais de que o checkout instalado dependia. Os patches do runtime baixados com CRLF quebravam o `git apply`. A correção de tela `KOF_GS_DISPFIX` e os diagnósticos `DOD_IMAGE_TRACE` existiam só como edições locais; agora são o `ps2recomp-fixer-gs-display-and-trace.patch`. Os headers de declarações gerados tinham sido copiados à mão para `ps2xRuntime/include`. O Ghidra headless dependia de um `launch.properties` editado à mão para escolher o JDK 25 e uma pasta de configurações privada. O setup agora cobre os três primeiros; o quarto só afeta o `export_symbols`, que o setup não roda mais.
+- Com os cinco patches, todas as fontes do Fixer alteradas coincidem com a árvore instalada, ignorando as quebras de linha.
+- Um export headless novo do Ghidra a partir do mesmo disco não reproduz o mapa de símbolos instalado. Faltam 37 entradas, entre elas `0x1FB188`, sobram 66 e 91 diferem. Por isso o setup usa o mapa versionado.
+- As fontes geradas do runner diferem das instaladas em 6.004 de 25.273 arquivos, e a árvore instalada ainda tem um `zz_code_tail_0x280830.cpp` acrescentado à mão. As fontes instaladas vêm de versões antigas do gerador e de reparos incrementais. O gerador fixado agora emite wrappers de syscall como o `CreateSema` como código `syscall` inline, em vez de chamadas a stubs do PC, por exemplo.
+- Resultado: o runner recompilado passa no replay curto com PCSX2 GS, chega ao VSync 1.000 e sai com código 0. Com a gravação da issue #11 chega ao VSync 12.365 e sai com código 0, sem erros de `vfprintf` ou `vsprintf`. Mas ele nunca sai da tela de boot. As capturas mostram o logo de boot durante toda a execução, enquanto o runner instalado chega à tela inicial e à seleção de personagens em menos de um minuto. No primeiro minuto, o runner instalado registra 73 chamadas SIF RPC e 64 leituras de CD. O recompilado não registra nenhuma chamada RPC e só 4 leituras de CD em toda a execução.
+- Ou seja, o setup é reproduzível a partir de um clone novo, mas o código do jogo gerado ainda não equivale ao runtime instalado. O próximo passo é descobrir por que o runner recompilado trava antes da primeira chamada SIF RPC.
+
+## Reconstrução limpa a partir de um checkout configurado (manual, 26/11/2026)
+
+Este era o procedimento manual antes do `setup.bat`. Ele compila numa pasta separada a partir de entradas já configuradas.
 
 A [issue #4](https://github.com/Tel-BR/kof-xi-recomp/issues/4) cobre o build GPU para Windows x64. Instale o Visual Studio 2022 Build Tools com a carga de trabalho de C++, CMake 3.24+ e Python 3. Use o PS2Recomp-Fixer na revisão `c5a71482dd99f1351bd1ac9d9549098645ddf12c`, com os patches, as dependências baixadas, as fontes geradas e a tabela de registro do runner já preparadas em `private/`. O `game.ini` local precisa de `renderer = pcsx2`, `vu1 = microvu` e caminhos absolutos para o ELF e a imagem de disco do usuário. Tenha as duas gravações locais de replay em `private/tools/pcsx2/` para a validação. A ordem dos patches e os requisitos do perfil estão no [registro do marco do runtime GPU](agents/gpu-runtime-milestone.md).
 
-Execute os [blocos PowerShell acima](#clean-build-from-a-configured-checkout) na raiz do repositório em um PowerShell de desenvolvedor do Visual Studio. Eles compilam o microVU, a DLL do Graphics Synthesizer e o runner em um diretório novo, e preparam o executável para rodar com as DLLs e os recursos correspondentes. Se o ZIP do FFmpeg ou o `game.ini` estiverem em outros locais, ajuste `$ffmpeg` e o caminho de origem de `game.ini` nos comandos.
+Execute os [blocos PowerShell acima](#clean-build-from-a-configured-checkout-manual-2026-11-26) na raiz do repositório em um PowerShell de desenvolvedor do Visual Studio. Eles compilam o microVU, a DLL do Graphics Synthesizer e o runner em um diretório novo, e preparam o executável para rodar com as DLLs e os recursos correspondentes. Se o ZIP do FFmpeg ou o `game.ini` estiverem em outros locais, ajuste `$ffmpeg` e o caminho de origem de `game.ini` nos comandos.
 
 O replay curto deve sair com código zero e registrar `renderer: PCSX2 GS` e `reached VSync 1000`. Use o `--exe` do build novo com o Cenário de referência local completo para conferir a tela inicial e os menus. O replay completo termina no VSync 11.782 e salva as capturas em `private/`. No mesmo terminal, confira `8664 machine (x64)` e `20B magic # (PE32+)` com `dumpbin /headers`.
 

@@ -19,7 +19,7 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Dict, Mapping, Optional, Sequence
+from typing import Mapping, Optional, Sequence
 
 from tools.setup import manifest
 
@@ -86,7 +86,6 @@ class Layout:
         self.private = repo / "private"
         self.logs = self.private / "setup-logs"
         self.tools = self.private / "tools"
-        self.downloads = self.tools / "downloads"
         self.extracted = self.private / "extracted"
         self.elf = self.extracted / "SLUS_216.87"
         self.symbols_csv = self.private / "symbols.csv"
@@ -104,6 +103,7 @@ class Layout:
         self.gs_release = self.build / "pcsx2gs" / "Release"
         self.native = self.build / "ps2recomp"
         self.recompiler = self.native / "ps2xRecomp" / "Release" / "ps2_recomp.exe"
+        self.runner_project = self.native / "ps2xRuntime" / "ps2EntryRunner.vcxproj"
         self.release = self.native / "ps2xRuntime" / "Release"
         self.generated_marker = self.fixer_port / ".generated-profile.sha256"
 
@@ -115,13 +115,13 @@ def log(message: str) -> None:
 
 
 def run(cmd: Sequence[str], layout: Layout, log_name: str, cwd: Optional[Path] = None,
-        env: Optional[Dict[str, str]] = None, append: bool = False) -> str:
+        append: bool = False) -> str:
     log_path = require_private(layout.logs / f"{log_name}.log", layout.private)
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with open(log_path, "a" if append else "w", encoding="utf-8", errors="replace") as out:
         out.write("$ " + subprocess.list2cmdline([str(c) for c in cmd]) + "\n")
         out.flush()
-        result = subprocess.run([str(c) for c in cmd], cwd=str(cwd or layout.repo), env=env,
+        result = subprocess.run([str(c) for c in cmd], cwd=str(cwd or layout.repo),
                                 stdout=out, stderr=subprocess.STDOUT)
     if result.returncode != 0:
         tail = log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-25:]
@@ -229,7 +229,8 @@ def build_tools(layout: Layout, cmake: str) -> None:
             layout, "build-gs")
         run([cmake, "--build", layout.build / "pcsx2gs", "--config", "Release", "--target", "pcsx2gs", "--parallel"],
             layout, "build-gs", append=True)
-    if not (layout.native / "CMakeCache.txt").is_file():
+    # CMakeCache.txt survives a failed configure; the runner project exists only after a good one.
+    if not layout.runner_project.is_file():
         log("[build] configuring the GPU runtime build")
         sources = [f"-DFETCHCONTENT_SOURCE_DIR_{key}={layout.src / folder}"
                    for key, folder in manifest.FETCHCONTENT_SOURCES]
@@ -292,7 +293,7 @@ def generate_runner(layout: Layout) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(profile, encoding="ascii", newline="\n")
     log("[generate] recompiling SLUS_216.87 into private runner sources")
-    output = run([layout.recompiler, path], layout, "generate")
+    output = run([layout.recompiler, path], layout, "generate", cwd=layout.fixer_port)
     if not re.search(r"^Unhandled instructions: 0$", output, re.MULTILINE):
         raise SetupError(f"The recompiler reported unhandled instructions; see {layout.logs / 'generate.log'}")
     copy_generated_headers(layout.runner_src, layout.runtime_include, layout.private)
@@ -328,7 +329,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         install_symbol_map(layout)
         generate_runner(layout)
         stage_runtime(layout, args.iso)
-    except SetupError as error:
+    except (SetupError, OSError, subprocess.SubprocessError) as error:
         print(f"\nSetup failed: {error}", file=sys.stderr)
         return 1
     log("\nSetup complete. Run build_runtime.bat to build the runtime.")
