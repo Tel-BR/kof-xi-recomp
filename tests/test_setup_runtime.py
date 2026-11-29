@@ -5,8 +5,10 @@ from pathlib import Path
 
 from tools.setup import manifest
 from tools.setup.setup_runtime import (
+    GENERATED_HEADERS,
     REPO_ROOT,
     SetupError,
+    copy_generated_headers,
     find_iso,
     render_template,
     require_private,
@@ -155,6 +157,28 @@ class FindIsoTests(unittest.TestCase):
             (private / "ps2" / "b.iso").write_bytes(b"x")
             with self.assertRaises(SetupError):
                 find_iso(None, private)
+
+
+class GeneratedHeadersTests(unittest.TestCase):
+    def test_copies_both_generated_headers_to_the_runtime_include_dir(self):
+        with tempfile.TemporaryDirectory() as d:
+            private = Path(d) / "private"
+            runner, include = private / "runner", private / "include"
+            runner.mkdir(parents=True)
+            include.mkdir()
+            for name in GENERATED_HEADERS:
+                (runner / name).write_text(f"// {name}\n")
+            copy_generated_headers(runner, include, private)
+            for name in GENERATED_HEADERS:
+                self.assertEqual((include / name).read_text(), f"// {name}\n")
+
+    def test_reports_a_missing_header(self):
+        with tempfile.TemporaryDirectory() as d:
+            private = Path(d) / "private"
+            (private / "runner").mkdir(parents=True)
+            with self.assertRaises(SetupError) as ctx:
+                copy_generated_headers(private / "runner", private / "include", private)
+            self.assertIn("ps2_recompiled_functions.h", str(ctx.exception))
 
 
 class RequirePrivateTests(unittest.TestCase):

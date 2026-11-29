@@ -98,6 +98,7 @@ class Layout:
         self.src = self.fixer / "third_party" / "src"
         self.pcsx2_src = self.fixer / "third_party" / "_downloads" / "pcsx2_646df006a4"
         self.runner_src = self.src / "PS2Recomp" / "ps2xRuntime" / "src" / "runner"
+        self.runtime_include = self.src / "PS2Recomp" / "ps2xRuntime" / "include"
         self.build = self.fixer / "build"
         self.kzvu_lib = self.build / "kzvu" / "Release" / "kzvu.lib"
         self.gs_release = self.build / "pcsx2gs" / "Release"
@@ -261,6 +262,20 @@ def install_symbol_map(layout: Layout) -> None:
     log("[symbols] private/symbols.csv matches the committed symbol map")
 
 
+GENERATED_HEADERS = ("ps2_recompiled_functions.h", "ps2_recompiled_stubs.h")
+
+
+def copy_generated_headers(runner_dir: Path, include_dir: Path, private: Path) -> None:
+    """The runner sources include the generated declarations from ps2xRuntime/include."""
+    include_dir = require_private(include_dir, private)
+    for name in GENERATED_HEADERS:
+        source = runner_dir / name
+        if not source.is_file():
+            raise SetupError(f"The recompiler did not write {source}")
+        include_dir.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, include_dir / name)
+
+
 def generate_runner(layout: Layout) -> None:
     template = (REPO_ROOT / "tools" / "setup" / "templates" / "recomp_fixer.toml.in").read_text(encoding="ascii")
     profile = render_template(template, {
@@ -270,6 +285,7 @@ def generate_runner(layout: Layout) -> None:
     })
     state = hashlib.sha256((profile + _patch_state() + manifest.SYMBOLS_SHA256).encode()).hexdigest()
     if layout.generated_marker.is_file() and layout.generated_marker.read_text().strip() == state:
+        copy_generated_headers(layout.runner_src, layout.runtime_include, layout.private)
         log("[generate] runner sources already generated from this profile")
         return
     path = require_private(layout.profile, layout.private)
@@ -279,6 +295,7 @@ def generate_runner(layout: Layout) -> None:
     output = run([layout.recompiler, path], layout, "generate")
     if not re.search(r"^Unhandled instructions: 0$", output, re.MULTILINE):
         raise SetupError(f"The recompiler reported unhandled instructions; see {layout.logs / 'generate.log'}")
+    copy_generated_headers(layout.runner_src, layout.runtime_include, layout.private)
     layout.generated_marker.write_text(state + "\n")
 
 
