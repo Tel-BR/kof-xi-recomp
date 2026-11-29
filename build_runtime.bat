@@ -3,7 +3,8 @@ setlocal
 cd /d "%~dp0"
 set "BUILD_DIR=private\tools\PS2Recomp-Fixer\build\ps2recomp"
 if not exist "%BUILD_DIR%\CMakeCache.txt" (
-    echo Configure o build GPU do PS2Recomp-Fixer em %BUILD_DIR%.
+    echo O build GPU ainda nao foi configurado em %BUILD_DIR%.
+    echo Rode setup.bat com o seu disco primeiro.
     pause
     exit /b 1
 )

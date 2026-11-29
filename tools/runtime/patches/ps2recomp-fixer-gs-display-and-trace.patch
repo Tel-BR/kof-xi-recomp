@@ -1,0 +1,201 @@
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/GS.cpp b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/GS.cpp
+index d0b8e22..4b2d328 100644
+--- a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/GS.cpp
++++ b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/GS.cpp
+@@ -30,6 +30,24 @@ namespace ps2_stubs
+             runtime->memory().submitGifPacket(GifPathId::Path3, reinterpret_cast<const uint8_t *>(packet.data()),
+                                               static_cast<uint32_t>(packet.size() * sizeof(*pairs)));
+         }
++        // [KOF XI ticket 18] DOD_IMAGE_TRACE=<file>: log every libgraph image upload/store (destination GS
++        // address, format, size, source, checksum) to test whether the menu background texture/CLUT get resident data.
++        FILE *gsImageTrace()
++        {
++            return dodpcsx2::imageTraceFile();
++        }
++
++        uint32_t gsImageChecksum(const uint8_t *p, uint32_t n)
++        {
++            uint32_t h = 2166136261u;
++            for (uint32_t i = 0; i < n; ++i)
++            {
++                h ^= p[i];
++                h *= 16777619u;
++            }
++            return h;
++        }
++
+         uint64_t makeClearPrim(bool useContext2)
+         {
+             return static_cast<uint64_t>(GS_PRIM_SPRITE) |
+@@ -647,6 +665,14 @@ namespace ps2_stubs
+         uint32_t dsax = static_cast<uint32_t>(img.x);
+         uint32_t dsay = static_cast<uint32_t>(img.y);
+ 
++        if (FILE *tf = gsImageTrace())
++        {
++            std::fprintf(tf, "load dbp=0x%04x psm=%u w=%u h=%u x=%u y=%u src=0x%08x bytes=%u crc=0x%08x\n",
++                         dbp, img.psm, img.width, img.height, dsax, dsay, srcAddr, totalImageBytes,
++                         gsImageChecksum(src, totalImageBytes));
++            std::fflush(tf);
++        }
++
+         // Full messy
+         uint64_t *q = reinterpret_cast<uint64_t *>(pkt);
+         q[0] = makeGiftagAplusD(4u);
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Helpers/Support.h b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Helpers/Support.h
+index 2339e1f..af6823d 100644
+--- a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Helpers/Support.h
++++ b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Helpers/Support.h
+@@ -1,4 +1,5 @@
+ #include <algorithm>
++#include <cstdlib>
+ #include <cctype>
+ #include <chrono>
+ #include <thread>
+@@ -2050,12 +2051,34 @@ namespace
+         if (!runtime || !runtime->syncCoreSubsystems())
+             return;
+         auto &regs = runtime->memory().gs();
++        uint64_t display = env.display;
++        {
++            // [KOF XI spike] KOF_GS_DISPFIX=1: the HLE libgraph stubs write DISPLAY in pixels (MAGH 0, DX/DY 0), which
++            // the software GS accepted but PCSX2's GS reads in video clocks from the start of the NTSC picture, so the
++            // picture fell outside the visible area (black screen). Rewrite it as the real libgraph does for NTSC.
++            static const bool kofDispFix = std::getenv("KOF_GS_DISPFIX") != nullptr;
++            const uint32_t magh = static_cast<uint32_t>((display >> 23) & 0xF);
++            const uint32_t dw = static_cast<uint32_t>((display >> 32) & 0xFFF);
++            if (kofDispFix && magh == 0u && dw < 1024u)
++            {
++                const uint32_t w = dw + 1u;
++                uint32_t mag = 2560u / w;
++                if (mag < 1u) mag = 1u;
++                if (mag > 16u) mag = 16u;
++                const uint32_t dx = static_cast<uint32_t>(display & 0xFFF);
++                const uint32_t dy = static_cast<uint32_t>((display >> 12) & 0x7FF);
++                const uint32_t magv = static_cast<uint32_t>((display >> 27) & 0x3);
++                const uint32_t dh = static_cast<uint32_t>((display >> 44) & 0x7FF);
++                const uint32_t dyBase = (env.smode2 & 1u) ? 50u : 25u;
++                display = makeDisplay(636u + dx * mag, dyBase + dy, mag - 1u, magv, w * mag - 1u, dh);
++            }
++        }
+         regs.pmode = env.pmode;
+         regs.smode2 = env.smode2;
+         regs.dispfb1 = env.dispfb;
+-        regs.display1 = env.display;
++        regs.display1 = display;
+         regs.dispfb2 = env.dispfb;
+-        regs.display2 = env.display;
++        regs.display2 = display;
+         regs.bgcolor = env.bgcolor;
+     }
+ 
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/gs/dod_pcsx2_gs.cpp b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/gs/dod_pcsx2_gs.cpp
+index cdd1ace..ebd7c04 100644
+--- a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/gs/dod_pcsx2_gs.cpp
++++ b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/gs/dod_pcsx2_gs.cpp
+@@ -56,6 +56,75 @@ namespace dodpcsx2
+     SuppressRaw::SuppressRaw() { ++t_suppress; }
+     SuppressRaw::~SuppressRaw() { --t_suppress; }
+     bool rawSuppressed() { return t_suppress != 0; }
++
++    std::FILE *imageTraceFile()
++    {
++        static std::FILE *f = []() -> std::FILE * {
++            const char *d = std::getenv("DOD_IMAGE_TRACE");
++            return (d && *d) ? std::fopen(d, "w") : nullptr;
++        }();
++        return f;
++    }
++
++    namespace
++    {
++        // [KOF XI ticket 18] DOD_IMAGE_TRACE=<file>: classify each path-3 packet bound for the DLL as an upload
++        // (A+D BITBLTBUF + TRXDIR=0 -> "gifxfer"), a draw (PACKED/REGLIST -> "draw") or IMAGE data, in submission
++        // order, to test whether the menu background CLUT (CBP 0x3e84) is overwritten before its draw.
++        // GIFtag layout (GSRegs.h): NLOOP 0-14, EOP 15, PRE 46, PRIM 47-57, FLG 58-59, NREG 60-63, REGS 64-127.
++        void tracePath3Transfers(const uint8_t *data, uint32_t sizeBytes)
++        {
++            FILE *tf = imageTraceFile();
++            if (!tf || sizeBytes < 16u)
++                return;
++            static uint64_t bitbltbuf = 0, trxpos = 0, trxreg = 0;
++            uint64_t lo, hi;
++            std::memcpy(&lo, data, 8);
++            std::memcpy(&hi, data + 8, 8);
++            const uint32_t nloop = lo & 0x7FFFu;
++            const uint32_t flg = (lo >> 58) & 3u;
++            const uint32_t nreg = ((lo >> 60) & 0xFu) ? ((lo >> 60) & 0xFu) : 16u;
++            const uint64_t regs = hi;
++            if (flg == 0u && nreg == 1u && (regs & 0xFu) == 0x0Eu)
++            {
++                uint32_t pos = 16;
++                for (uint32_t i = 0; i < nloop && pos + 16 <= sizeBytes; ++i)
++                {
++                    uint64_t val, addr;
++                    std::memcpy(&val, data + pos, 8);
++                    std::memcpy(&addr, data + pos + 8, 8);
++                    pos += 16;
++                    switch (addr & 0xFFu)
++                    {
++                    case 0x50: bitbltbuf = val; break;
++                    case 0x51: trxpos = val; break;
++                    case 0x52: trxreg = val; break;
++                    case 0x53:
++                        if ((val & 3u) == 0u)
++                        {
++                            std::fprintf(tf, "gifxfer dbp=0x%04x dbw=%u dpsm=%u rrw=%u rrh=%u\n",
++                                         static_cast<uint32_t>(bitbltbuf & 0x3FFFu),
++                                         static_cast<uint32_t>((bitbltbuf >> 16) & 0x3Fu),
++                                         static_cast<uint32_t>((bitbltbuf >> 24) & 0x3Fu),
++                                         static_cast<uint32_t>(trxreg & 0xFFFu),
++                                         static_cast<uint32_t>((trxreg >> 32) & 0xFFFu));
++                            std::fflush(tf);
++                        }
++                        break;
++                    default: break;
++                    }
++                }
++            }
++            else if (flg == 0u || flg == 1u)
++            {
++                std::fprintf(tf, "draw flg=%u nloop=%u nreg=%u\n", flg, nloop, nreg);
++            }
++            else if (flg == 2u)
++            {
++                std::fprintf(tf, "image nloop=%u\n", nloop);
++            }
++        }
++    }
+ }
+ 
+ #if DOD_HAS_PCSX2_GS
+@@ -338,6 +407,8 @@ namespace dodpcsx2
+     // The DLL side of gif/vsync/reset/readFifo: on the game thread, or with the GS thread on the GS thread.
+     void gifDirect(int path, const uint8_t *data, uint32_t sizeBytes)
+     {
++        if (path == 3)
++            tracePath3Transfers(data, sizeBytes);
+         cgtrace::gif(static_cast<unsigned>(path), data, sizeBytes);
+         if (g_capture.on && g_capture.file)
+         {
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/gs/dod_pcsx2_gs.h b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/gs/dod_pcsx2_gs.h
+index 36cb673..44e8391 100644
+--- a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/gs/dod_pcsx2_gs.h
++++ b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/gs/dod_pcsx2_gs.h
+@@ -11,6 +11,7 @@
+ // Not included by generated code: changing it rebuilds only the runtime files that use it.
+ 
+ #include <cstdint>
++#include <cstdio>
+ 
+ struct GSRegisters;
+ 
+@@ -42,6 +43,8 @@ namespace dodpcsx2
+ 
+     // Game thread. path 1 = VU1 XGKICK, 2 = VIF1 DIRECT, 3 = GIF DMA / FIFO; whole qwords in stream order.
+     void gif(int path, const uint8_t *data, uint32_t sizeBytes);
++    // [KOF XI ticket 18] DOD_IMAGE_TRACE=<file>: shared trace handle (HLE uploads + DLL-feed classification).
++    std::FILE *imageTraceFile();
+     // Game thread, at vblank start: the privileged registers as the GS has them now.
+     void vsync(const GSRegisters &regs);
+     // Game thread: CSR.RESET.

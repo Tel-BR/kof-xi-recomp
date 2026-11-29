@@ -1,0 +1,26 @@
+# KOF XI on the PS2Recomp-Fixer base (GPU spike, 2026-11-23)
+elf = @ELF@
+iso = @ISO@
+title = KOF XI (Fixer GPU spike)
+window = 1280x960
+renderer = pcsx2
+gs_scale = 1
+vu1 = microvu
+
+# Player 1: WASD, Space for Up, and number row or numpad for buttons.
+key_up = 87, 32
+key_down = 83, 264
+key_left = 65, 263
+key_right = 68, 262
+key_cross = 321, 49
+key_circle = 322, 50
+key_square = 324, 52
+key_triangle = 325, 53
+key_l1 = 327, 55
+key_l2 = 328, 56
+key_r1 = 326, 54
+key_r2 = 323, 51
+key_l3 = 320, 48
+key_r3 = 330, 46
+key_start = 334, 257
+key_select = 333, 258
