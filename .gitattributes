@@ -7,3 +7,6 @@
 
 # cmd.exe batch files stay CRLF.
 *.bat text eol=crlf
+
+# The committed symbol map is copied byte for byte into private/ and checked by SHA-256.
+tools/setup/templates/symbols.csv -text

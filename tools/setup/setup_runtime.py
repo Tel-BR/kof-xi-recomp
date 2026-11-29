@@ -18,8 +18,6 @@ import re
 import shutil
 import subprocess
 import sys
-import urllib.request
-import zipfile
 from pathlib import Path
 from typing import Dict, Mapping, Optional, Sequence
 
@@ -56,28 +54,6 @@ def verify_sha256(path: Path, expected: str) -> None:
     actual = digest.hexdigest()
     if actual != expected.lower():
         raise SetupError(f"{path.name}: SHA-256 {actual}, expected {expected.lower()}")
-
-
-def _set_launch_property(text: str, key: str, value: Path) -> str:
-    newline = "\r\n" if "\r\n" in text else "\n"
-    line = key + str(value).replace("\\", "/")
-    pattern = re.compile("^" + re.escape(key) + r"[^\r\n]*", re.MULTILINE)
-    if pattern.search(text):
-        return pattern.sub(lambda _: line, text, count=1)
-    if text and not text.endswith(newline):
-        text += newline
-    return text + line + newline
-
-
-def ghidra_launch_properties(text: str, jdk: Path, settings_dir: Path) -> str:
-    """Pin headless Ghidra to the private JDK and a private settings folder.
-
-    Without the JDK override, a fresh machine has no saved JDK choice and headless Ghidra fails
-    with "Failed to find a supported JDK". Without the settings folder, it shares
-    %APPDATA%\\ghidra (and its OSGi cache) with any other Ghidra on the machine.
-    """
-    text = _set_launch_property(text, "JAVA_HOME_OVERRIDE=", jdk)
-    return _set_launch_property(text, "VMARGS=-Dapplication.settingsdir=", settings_dir)
 
 
 def find_iso(iso: Optional[Path], private: Path) -> Path:
@@ -201,62 +177,6 @@ def extract_disc(layout: Layout, iso: Optional[Path]) -> None:
         raise SetupError("This disc is not KOF XI US v1.00 (SLUS-21687): SLUS_216.87 SHA-1 does not match.")
 
 
-def _download(item: manifest.Download, layout: Layout) -> Path:
-    target = require_private(layout.downloads / item.file, layout.private)
-    if not target.is_file():
-        target.parent.mkdir(parents=True, exist_ok=True)
-        partial = target.with_suffix(target.suffix + ".part")
-        log(f"[tools] downloading {item.url}")
-        with urllib.request.urlopen(item.url) as response, open(partial, "wb") as out:
-            shutil.copyfileobj(response, out, 1 << 20)
-        partial.replace(target)
-    verify_sha256(target, item.sha256)
-    return target
-
-
-def _extract_single_top_folder(archive: Path, dest: Path, layout: Layout) -> None:
-    staging = require_private(dest.with_name(dest.name + ".extracting"), layout.private)
-    if staging.exists():
-        shutil.rmtree(staging)
-    with zipfile.ZipFile(archive) as z:
-        z.extractall(staging)
-    tops = list(staging.iterdir())
-    if len(tops) != 1 or not tops[0].is_dir():
-        raise SetupError(f"Unexpected layout in {archive.name}")
-    tops[0].rename(dest)
-    staging.rmdir()
-
-
-def fetch_tools(layout: Layout) -> None:
-    jdk, ghidra, ee = manifest.DOWNLOADS
-    java = layout.tools / jdk.name / "bin" / "java.exe"
-    headless = layout.tools / ghidra.name / "support" / "analyzeHeadless.bat"
-    extensions = layout.tools / ghidra.name / "Ghidra" / "Extensions"
-    if java.is_file() and headless.is_file() and (extensions / ee.name).is_dir():
-        log("[tools] JDK 25, Ghidra and the Emotion Engine extension already present")
-        return
-    for item in (jdk, ghidra):
-        archive = _download(item, layout)
-        dest = layout.tools / item.name
-        if not dest.exists():
-            log(f"[tools] extracting {item.file}")
-            _extract_single_top_folder(archive, dest, layout)
-    archive = _download(ee, layout)
-    if not (extensions / ee.name).is_dir():
-        with zipfile.ZipFile(archive) as z:
-            z.extractall(require_private(extensions, layout.private))
-
-
-def isolate_ghidra_settings(layout: Layout) -> None:
-    launch = require_private(layout.tools / "ghidra" / "support" / "launch.properties", layout.private)
-    text = launch.read_text(encoding="utf-8")
-    updated = ghidra_launch_properties(text, (layout.tools / manifest.DOWNLOADS[0].name).resolve(),
-                                       (layout.tools / "ghidra_settings").resolve())
-    if updated != text:
-        launch.write_text(updated, encoding="utf-8", newline="")
-        log("[tools] Ghidra pinned to private/tools/jdk25 and private/tools/ghidra_settings")
-
-
 def _patch_state() -> str:
     lines = [manifest.FIXER_COMMIT]
     for name in manifest.patch_files():
@@ -321,18 +241,24 @@ def build_tools(layout: Layout, cmake: str) -> None:
             layout, "build-recompiler")
 
 
-def export_symbols(layout: Layout) -> None:
-    verify = [sys.executable, "-m", "tools.symbols.export_symbols", "--verify-only"]
-    if layout.symbols_csv.is_file():
+def install_symbols(template: Path, target: Path, sha256: str, private: Path) -> None:
+    """Copy the committed symbol map into private/, never overwriting a different file."""
+    verify_sha256(template, sha256)
+    target = require_private(target, private)
+    if target.is_file():
         try:
-            run(verify, layout, "symbols-verify")
-            log("[symbols] private/symbols.csv already exported and valid")
-            return
+            verify_sha256(target, sha256)
         except SetupError:
-            log("[symbols] existing export is invalid; exporting again")
-    log("[symbols] exporting function symbols with headless Ghidra (this takes a while)")
-    run([sys.executable, "-m", "tools.symbols.export_symbols"], layout, "symbols-export")
-    run(verify, layout, "symbols-verify")
+            raise SetupError(f"{target} differs from the committed symbol map. Move it aside to set up from scratch.") from None
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(template, target)
+
+
+def install_symbol_map(layout: Layout) -> None:
+    install_symbols(REPO_ROOT / "tools" / "setup" / "templates" / manifest.SYMBOLS_TEMPLATE,
+                    layout.symbols_csv, manifest.SYMBOLS_SHA256, layout.private)
+    log("[symbols] private/symbols.csv matches the committed symbol map")
 
 
 def generate_runner(layout: Layout) -> None:
@@ -342,7 +268,7 @@ def generate_runner(layout: Layout) -> None:
         "SYMBOLS_CSV": layout.symbols_csv.resolve(),
         "RUNNER_DIR": layout.runner_src.resolve(),
     })
-    state = hashlib.sha256((profile + _patch_state()).encode()).hexdigest()
+    state = hashlib.sha256((profile + _patch_state() + manifest.SYMBOLS_SHA256).encode()).hexdigest()
     if layout.generated_marker.is_file() and layout.generated_marker.read_text().strip() == state:
         log("[generate] runner sources already generated from this profile")
         return
@@ -380,11 +306,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     try:
         cmake = check_prerequisites(layout)
         extract_disc(layout, args.iso)
-        fetch_tools(layout)
-        isolate_ghidra_settings(layout)
         prepare_fixer(layout)
         build_tools(layout, cmake)
-        export_symbols(layout)
+        install_symbol_map(layout)
         generate_runner(layout)
         stage_runtime(layout, args.iso)
     except SetupError as error:

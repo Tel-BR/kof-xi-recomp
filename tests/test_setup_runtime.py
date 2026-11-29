@@ -10,8 +10,8 @@ from tools.setup.setup_runtime import (
     find_iso,
     render_template,
     require_private,
+    install_symbols,
     verify_sha256,
-    ghidra_launch_properties,
 )
 
 TEMPLATES = REPO_ROOT / "tools" / "setup" / "templates"
@@ -81,21 +81,34 @@ class ManifestTests(unittest.TestCase):
         order = list(manifest.PATCH_ORDER)
         self.assertEqual(order[-1], "gs-display-and-trace")
 
-    def test_downloads_are_pinned(self):
-        self.assertEqual(len(manifest.FIXER_COMMIT), 40)
-        for item in manifest.DOWNLOADS:
-            self.assertTrue(item.url.startswith("https://"), item.url)
-            self.assertNotIn("latest", item.url)
-            self.assertRegex(item.sha256, r"^[0-9a-f]{64}$")
+    def test_fixer_is_pinned_to_a_full_commit(self):
+        self.assertRegex(manifest.FIXER_COMMIT, r"^[0-9a-f]{40}$")
 
 
-    def test_jdk_meets_ghidra_12_2_minimum_and_matches_the_exporter(self):
-        from tools.symbols.export_symbols import DEFAULT_JDK_DIR
+class SymbolsTemplateTests(unittest.TestCase):
+    def setUp(self):
+        self.template = TEMPLATES / manifest.SYMBOLS_TEMPLATE
 
-        jdk = manifest.DOWNLOADS[0]
-        self.assertEqual(jdk.name, "jdk25")  # Ghidra 12.2: application.java.min=25
-        self.assertIn("/jdk-25.", jdk.url)
-        self.assertEqual(DEFAULT_JDK_DIR.name, jdk.name)
+    def test_committed_symbols_match_the_pinned_hash(self):
+        verify_sha256(self.template, manifest.SYMBOLS_SHA256)
+
+    def test_symbols_keep_the_former_frame_439_stall_target(self):
+        lines = self.template.read_bytes().split(b"\r\n")
+        self.assertEqual(lines[0], b"Name,Start,End,Size")
+        self.assertTrue(any(b",0x001FB188," in line for line in lines))
+
+    def test_install_copies_once_and_refuses_a_different_existing_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            private = Path(d) / "private"
+            private.mkdir()
+            target = private / "symbols.csv"
+            install_symbols(self.template, target, manifest.SYMBOLS_SHA256, private)
+            self.assertEqual(target.read_bytes(), self.template.read_bytes())
+            install_symbols(self.template, target, manifest.SYMBOLS_SHA256, private)  # unchanged: no error
+            target.write_bytes(b"Name,Start,End,Size\r\n")
+            with self.assertRaises(SetupError) as ctx:
+                install_symbols(self.template, target, manifest.SYMBOLS_SHA256, private)
+            self.assertIn("symbols.csv", str(ctx.exception))
 
 
 class VerifySha256Tests(unittest.TestCase):
@@ -138,26 +151,6 @@ class FindIsoTests(unittest.TestCase):
             (private / "ps2" / "b.iso").write_bytes(b"x")
             with self.assertRaises(SetupError):
                 find_iso(None, private)
-
-
-class GhidraLaunchPropertiesTests(unittest.TestCase):
-    JDK = Path(r"C:\k\private\tools\jdk25")
-    SETTINGS = Path(r"C:\k\private\tools\ghidra_settings")
-
-    def test_pins_the_private_jdk_and_settings_dir_once(self):
-        text = "JAVA_HOME_OVERRIDE=\r\nMAXMEM=4G\r\nVMARGS=-Djava.awt.headless=true\r\n"
-        once = ghidra_launch_properties(text, self.JDK, self.SETTINGS)
-        self.assertIn("JAVA_HOME_OVERRIDE=C:/k/private/tools/jdk25\r\nMAXMEM=4G\r\n", once)
-        self.assertIn("VMARGS=-Dapplication.settingsdir=C:/k/private/tools/ghidra_settings\r\n", once)
-        self.assertIn("VMARGS=-Djava.awt.headless=true\r\n", once)
-        self.assertEqual(ghidra_launch_properties(once, self.JDK, self.SETTINGS), once)
-
-    def test_replaces_values_from_another_checkout(self):
-        text = ("JAVA_HOME_OVERRIDE=C:/old/private/tools/jdk-other\n"
-                "VMARGS=-Dapplication.settingsdir=C:/old/private/tools/ghidra_settings\n")
-        result = ghidra_launch_properties(text, self.JDK, self.SETTINGS)
-        self.assertEqual(result, "JAVA_HOME_OVERRIDE=C:/k/private/tools/jdk25\n"
-                                 "VMARGS=-Dapplication.settingsdir=C:/k/private/tools/ghidra_settings\n")
 
 
 class RequirePrivateTests(unittest.TestCase):
