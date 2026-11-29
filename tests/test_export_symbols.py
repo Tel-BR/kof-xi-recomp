@@ -41,9 +41,9 @@ class TestExportSymbols(unittest.TestCase):
         self.assertIn("JDK java executable not found", str(ctx.exception))
 
     def test_environment_verification_missing_ghidra(self):
-        real_jdk = Path("private/tools/jdk21")
+        real_jdk = Path("private/tools/jdk25")
         if not real_jdk.exists():
-            self.skipTest("Real JDK not present in private/tools/jdk21")
+            self.skipTest("Real JDK not present in private/tools/jdk25")
         exporter = SymbolExporter(jdk_dir=real_jdk, ghidra_dir=Path("non_existent_ghidra_dir"))
         with self.assertRaises(FileNotFoundError) as ctx:
             exporter.verify_environment()

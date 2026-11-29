@@ -233,7 +233,7 @@ def fetch_tools(layout: Layout) -> None:
     headless = layout.tools / ghidra.name / "support" / "analyzeHeadless.bat"
     extensions = layout.tools / ghidra.name / "Ghidra" / "Extensions"
     if java.is_file() and headless.is_file() and (extensions / ee.name).is_dir():
-        log("[tools] JDK 21, Ghidra and the Emotion Engine extension already present")
+        log("[tools] JDK 25, Ghidra and the Emotion Engine extension already present")
         return
     for item in (jdk, ghidra):
         archive = _download(item, layout)
@@ -254,7 +254,7 @@ def isolate_ghidra_settings(layout: Layout) -> None:
                                        (layout.tools / "ghidra_settings").resolve())
     if updated != text:
         launch.write_text(updated, encoding="utf-8", newline="")
-        log("[tools] Ghidra pinned to private/tools/jdk21 and private/tools/ghidra_settings")
+        log("[tools] Ghidra pinned to private/tools/jdk25 and private/tools/ghidra_settings")
 
 
 def _patch_state() -> str:

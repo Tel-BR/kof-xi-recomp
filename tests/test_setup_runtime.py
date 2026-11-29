@@ -89,6 +89,15 @@ class ManifestTests(unittest.TestCase):
             self.assertRegex(item.sha256, r"^[0-9a-f]{64}$")
 
 
+    def test_jdk_meets_ghidra_12_2_minimum_and_matches_the_exporter(self):
+        from tools.symbols.export_symbols import DEFAULT_JDK_DIR
+
+        jdk = manifest.DOWNLOADS[0]
+        self.assertEqual(jdk.name, "jdk25")  # Ghidra 12.2: application.java.min=25
+        self.assertIn("/jdk-25.", jdk.url)
+        self.assertEqual(DEFAULT_JDK_DIR.name, jdk.name)
+
+
 class VerifySha256Tests(unittest.TestCase):
     def test_accepts_matching_and_rejects_different_content(self):
         with tempfile.TemporaryDirectory() as d:
@@ -132,22 +141,22 @@ class FindIsoTests(unittest.TestCase):
 
 
 class GhidraLaunchPropertiesTests(unittest.TestCase):
-    JDK = Path(r"C:\k\private\tools\jdk21")
+    JDK = Path(r"C:\k\private\tools\jdk25")
     SETTINGS = Path(r"C:\k\private\tools\ghidra_settings")
 
     def test_pins_the_private_jdk_and_settings_dir_once(self):
         text = "JAVA_HOME_OVERRIDE=\r\nMAXMEM=4G\r\nVMARGS=-Djava.awt.headless=true\r\n"
         once = ghidra_launch_properties(text, self.JDK, self.SETTINGS)
-        self.assertIn("JAVA_HOME_OVERRIDE=C:/k/private/tools/jdk21\r\nMAXMEM=4G\r\n", once)
+        self.assertIn("JAVA_HOME_OVERRIDE=C:/k/private/tools/jdk25\r\nMAXMEM=4G\r\n", once)
         self.assertIn("VMARGS=-Dapplication.settingsdir=C:/k/private/tools/ghidra_settings\r\n", once)
         self.assertIn("VMARGS=-Djava.awt.headless=true\r\n", once)
         self.assertEqual(ghidra_launch_properties(once, self.JDK, self.SETTINGS), once)
 
     def test_replaces_values_from_another_checkout(self):
-        text = ("JAVA_HOME_OVERRIDE=C:/old/private/tools/jdk25\n"
+        text = ("JAVA_HOME_OVERRIDE=C:/old/private/tools/jdk-other\n"
                 "VMARGS=-Dapplication.settingsdir=C:/old/private/tools/ghidra_settings\n")
         result = ghidra_launch_properties(text, self.JDK, self.SETTINGS)
-        self.assertEqual(result, "JAVA_HOME_OVERRIDE=C:/k/private/tools/jdk21\n"
+        self.assertEqual(result, "JAVA_HOME_OVERRIDE=C:/k/private/tools/jdk25\n"
                                  "VMARGS=-Dapplication.settingsdir=C:/k/private/tools/ghidra_settings\n")
 
 

@@ -33,7 +33,7 @@ TARGET_STALL_ADDR = 0x001FB188  # Frame 439 indirect call target
 
 DEFAULT_ELF_PATH = Path("private/extracted/SLUS_216.87")
 DEFAULT_GHIDRA_DIR = Path("private/tools/ghidra")
-DEFAULT_JDK_DIR = Path("private/tools/jdk21")
+DEFAULT_JDK_DIR = Path("private/tools/jdk25")  # Ghidra 12.2 requires Java 25
 DEFAULT_PROJECT_DIR = Path("private/ps2recomp/ghidra")
 DEFAULT_PROJECT_NAME = "kofxi"
 DEFAULT_OUTPUT_TOML = Path("private/symbols.toml")
@@ -269,7 +269,7 @@ def main():
     parser = argparse.ArgumentParser(description="KOF XI Function Symbols Exporter via Ghidra Headless")
     parser.add_argument("--elf", type=Path, default=DEFAULT_ELF_PATH, help="Path to extracted SLUS_216.87")
     parser.add_argument("--ghidra-dir", type=Path, default=DEFAULT_GHIDRA_DIR, help="Path to Ghidra installation")
-    parser.add_argument("--jdk-dir", type=Path, default=DEFAULT_JDK_DIR, help="Path to JDK 21")
+    parser.add_argument("--jdk-dir", type=Path, default=DEFAULT_JDK_DIR, help="Path to JDK 25")
     parser.add_argument("--project-dir", type=Path, default=DEFAULT_PROJECT_DIR, help="Path to Ghidra project directory")
     parser.add_argument("--output-toml", type=Path, default=DEFAULT_OUTPUT_TOML, help="Path to output symbols.toml")
     parser.add_argument("--output-csv", type=Path, default=DEFAULT_OUTPUT_CSV, help="Path to output symbols.csv")

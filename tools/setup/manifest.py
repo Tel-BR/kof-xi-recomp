@@ -35,12 +35,13 @@ class Download:
 
 
 DOWNLOADS = (
+    # Ghidra 12.2 requires Java 25 (application.java.min=25).
     Download(
-        name="jdk21",
-        file="jdk21.zip",
-        url="https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13%2B9/"
-        "OpenJDK21U-jdk_x64_windows_hotspot_21.0.13_9.zip",
-        sha256="a4dbaa05fca4bd89d84584e58c459bd732efebb1722af80ab13c6516832004f9",
+        name="jdk25",
+        file="jdk25.zip",
+        url="https://github.com/adoptium/temurin25-binaries/releases/download/jdk-25.0.5%2B8/"
+        "OpenJDK25U-jdk_x64_windows_hotspot_25.0.5_8.zip",
+        sha256="636bdc13dc649ddc7d5921c5c7d23cca6e44fd19d662b45cc9c02135a6c96c42",
     ),
     Download(
         name="ghidra",
