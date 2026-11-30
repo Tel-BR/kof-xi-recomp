@@ -853,7 +853,7 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "en": "Task 5: Seam 3 - Rollback Netplay Engine and Synctest Suite",
       "summary": "Portão de rollback do Marco 2 dividido em 7 tickets tracer-bullet (#31 a #37) mais medição (#29) e determinismo (#30). O ponto de partida é a fronteira de quadro e entradas (#31).",
       "todo": [
-        "Fronteira de quadro repetível e um retrato de entrada por jogador por quadro (#31 com a #10)",
+        "Fronteira de quadro repetível e um retrato de entrada por jogador por quadro (#31 com a #10): modelo de referência e testes prontos; falta o patch no runtime",
         "Pesquisa de tecnologias de código aberto para matchmaking e transporte online (#32)",
         "Salvar e restaurar estado da simulação com teste de 1 quadro (#33)",
         "Sem efeitos colaterais duplicados na ressimulação (#34)",
@@ -862,11 +862,15 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
         "Avaliar dirty-page tracking vs cópia completa (#37 com a #29)"
       ],
       "docs": [
+        "docs/agents/frame-boundary-input-contract.md",
         "docs/adr/0004-rollback-state-memory-regions.md",
         "docs/adr/0001-gs-rendering-outside-simulation.md",
         "docs/adr/0002-iop-rollback-and-subsystems.md"
       ],
-      "prompt": "/implement #31\n\nEstablish a repeatable frame boundary during a Complete Fight, park guest execution, and latch one deterministic input snapshot per player per frame (coordinating with #10)."
+      "evidence": [
+        "Modelo de referência tools/runtime/frame_input.py + tests/test_frame_input.py + docs/agents/frame-boundary-input-contract.md (#31, ainda sem hash)"
+      ],
+      "prompt": "/implement #31\n\nRuntime track, needs runtime.lock. Reference model and contract are done (tools/runtime/frame_input.py, docs/agents/frame-boundary-input-contract.md).\nGoal: patch the runtime so the vsync step parks guest threads, latches one snapshot per port per frame and scePadRead returns it.\nDone when: the injected-input digest from two independent real runs matches (trace_digest).\nCoordinate: #10 (native pad stubs)."
     },
     {
       "n": "29",
