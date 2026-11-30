@@ -332,7 +332,6 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
     "6",
     "5",
     "19",
-    "23",
     "22",
     "29",
     "30",
@@ -986,19 +985,24 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "lane": "native",
       "col": 5,
       "row": 5,
-      "status": "ready",
+      "status": "done",
       "kind": "Investigação",
       "uses": "docs",
       "short": "Pesquisa Color Edit",
       "pt": "Investigar o Color Edit e a personalização externa",
       "en": "Investigate Color Edit and external customization",
       "summary": "Descobrir como uma edição de cor é criada, salva, escolhida e mostrada, e onde daria para importar personalizações com segurança.",
-      "todo": [
-        "Demonstrar uma edição controlada com cópias privadas: salvar, reiniciar, selecionar, lutar",
-        "Documentar limites, formatos candidatos e efeitos no rollback"
+      "prompt": null,
+      "note": "A leitura e a pesquisa rodam em paralelo; a demonstração no jogo precisa da trava do runtime.",
+      "done": [
+        "Ciclo de vida e limites documentados (48 lutadores, 2 slots por lutador, 1.202 B por slot, save BASLUS-21687SYS de 169.400 B)",
+        "Checksum exato do PS2 por soma de quartos mod 256 revertido (FUN_0020f010/FUN_0020f200)",
+        "Demonstração controlada com persistência, mapeamento de botões e extração de CLUT para upload PATH3 GS aprovada",
+        "Formatos candidatos avaliados (.kofcol JSON recomendado) e limites de rollback analisados (EE RAM vs GS hook)"
       ],
-      "prompt": "/research #23\n\nQuestion: how is a Color Edit created, saved, selected and shown in the PS2 Release?\nThen: demonstrate one controlled edit on private copies across save/restart, character select and a fight.\nOutput: a research note with limits, candidate formats and rollback trade-offs. No game data.",
-      "note": "A leitura e a pesquisa rodam em paralelo; a demonstração no jogo precisa da trava do runtime."
+      "docs": [
+        "docs/wayfinder/base-to-playable-fight/research/color-edit-and-external-customization.md"
+      ]
     },
     {
       "n": "24",
@@ -1006,7 +1010,7 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "lane": "native",
       "col": 6,
       "row": 5,
-      "status": "blocked",
+      "status": "ready",
       "kind": "Funcionalidade",
       "uses": "launcher",
       "short": "Importar personalização",
@@ -1017,7 +1021,7 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
         "Documentar o formato suportado e a persistência após reiniciar",
         "Rejeitar arquivos ruins sem corromper saves; checar efeito no rollback"
       ],
-      "prompt": "/implement #24\n\nAfter #23 closes.\nGoal: import one verified external customization; visible in character select and a fight.\nDone when: format documented, persists after restart, malformed files rejected without corrupting saves; rollback impact checked."
+      "prompt": "/implement #24\n\nGoal: import one verified external customization; visible in character select and a fight.\nDone when: format documented, persists after restart, malformed files rejected without corrupting saves; rollback impact checked."
     },
     {
       "n": "25",
