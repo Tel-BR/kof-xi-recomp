@@ -1,7 +1,7 @@
-# KOF XI on the PS2Recomp-Fixer base (GPU spike, 2026-11-23)
+# KOF XI on the PS2Recomp-Fixer base
 elf = @ELF@
 iso = @ISO@
-title = KOF XI (Fixer GPU spike)
+title = KOF XI
 window = 1280x960
 renderer = pcsx2
 gs_scale = 1
