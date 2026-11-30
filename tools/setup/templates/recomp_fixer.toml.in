@@ -172,6 +172,7 @@ stubs = [
   "__kernel_sinf@0x001134F8",
   "sceCdCallback@0x00113C88",
   "sceCdInitEeCB@0x00113E60",
+  "sceCdSearchFile@0x00114290",
   "sceCdNcmdDiskReady@0x00114708",
   "sceCdSync@0x001147A0",
   "sceCdSyncS@0x00114840",
@@ -456,7 +457,6 @@ entry_points = [
   "sceCdPOffCallback@0x00114140",
   "_sceCd_Poff_Intr@0x001141C0",
   "PowerOffCB@0x00114218",
-  "sceCdLayerSearchFile@0x00114290",
   "_sceCd_ncmd_prechk@0x001145B0",
   "_sceCd_scmd_prechk@0x001148B0",
   "_sceCdSC@0x00114A08",
@@ -576,6 +576,7 @@ entry_points = [
   "_InitSys@0x001EEA90",
   "_sceCd_Poff_Intr@0x001F1F60",
   "_InitSys@0x001FA2A0",
+  "entry_001fc9d8@0x001FC9D8",
 ]
 
 # Legacy compatibility field. The analyzer no longer auto-populates skip entries.

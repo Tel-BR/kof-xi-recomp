@@ -10,7 +10,7 @@ For a new checkout, run `setup.bat --iso <disc>` and then `build_runtime.bat`; s
 
 At the owner's decision, the recompiler profile (`tools/setup/templates/recomp_fixer.toml.in`) and the symbol map (`tools/setup/templates/symbols.csv`) are committed; they hold addresses and symbol names only. Generated code, function registration tables, captures and the disc stay under `private/`. If `private/symbols.csv` differs from the committed map (the installed checkout's copy lacks the 66 code-tail entries), setup stops instead of overwriting it.
 
-The installed milestone was built incrementally. A from-scratch generation with the pinned toolchain builds and runs both replays to their end, but stays on the boot screen and makes no SIF RPC call (issue #4, 2026-11-29). Until that is resolved, the installed runner remains the working build; a fresh checkout reproduces the pipeline, not yet the game behaviour.
+The installed milestone was originally built incrementally, and a fresh checkout now reproduces both the build pipeline and the game behaviour from scratch (`setup.bat --iso <disc>` followed by `build_runtime.bat`; issue #4, 2026-11-29). The committed profile binds `sceCdSearchFile@0x00114290` (`sceCdLayerSearchFile`) to the host `sceCdSearchFile` stub and exposes `entry_001fc9d8@0x001FC9D8` for the indirect `JALR` at `0x1f6200`, allowing the regenerated runner to reach the title screen, main menu, character select and fight on the issue #11 recording.
 
 ## Audio from local generation
 

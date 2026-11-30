@@ -274,7 +274,9 @@ def copy_generated_headers(runner_dir: Path, include_dir: Path, private: Path) -
         if not source.is_file():
             raise SetupError(f"The recompiler did not write {source}")
         include_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(source, include_dir / name)
+        target = include_dir / name
+        if not target.is_file() or target.read_bytes() != source.read_bytes():
+            shutil.copyfile(source, target)
 
 
 def generate_runner(layout: Layout) -> None:

@@ -3,14 +3,13 @@
 The disc image stays the only source of game code and assets. The recompiler profile and the
 function symbol map in tools/setup/templates hold addresses and symbol names only; they are
 committed at the owner's decision so a fresh checkout feeds the generator the same inputs as the
-installed runner. (The generated code still differs from the installed, incrementally repaired
-sources; see docs/runtime.md, issue #4.)
+installed runner (see docs/runtime.md, issue #4).
 
 _PT-BR: Entradas fixadas para montar o runtime GPU do zero (issue #4). O disco continua sendo
 a única fonte de código e assets do jogo. O perfil do recompilador e o mapa de símbolos em
 tools/setup/templates têm só endereços e nomes de símbolos; ficam no git por decisão do dono,
-para que um checkout novo dê ao gerador as mesmas entradas do runner instalado. (O código gerado
-ainda difere das fontes instaladas, reparadas aos poucos; veja docs/runtime.md, issue #4.)_
+para que um checkout novo dê ao gerador as mesmas entradas do runner instalado (veja
+docs/runtime.md, issue #4)._
 """
 
 FIXER_REPO = "https://github.com/w1284603830/PS2Recomp-Fixer.git"

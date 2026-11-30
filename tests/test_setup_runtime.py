@@ -57,6 +57,19 @@ class CommittedTemplateTests(unittest.TestCase):
     def test_profile_keeps_the_issue_11_vsprintf_binding(self):
         self.assertIn('"vsprintf@0x00122DD0"', self.profile)
 
+    def test_profile_binds_cd_layer_search_file_to_host_search_file_stub(self):
+        # 0x00114290 (sceCdLayerSearchFile, called by sceCdSearchFile at 0x00114590) spins
+        # waiting for IOP server 0x80000597 unless bound to ps2_stubs::sceCdSearchFile.
+        stubs_section = self.profile.split("stubs = [", 1)[1].split("]", 1)[0]
+        self.assertIn('"sceCdSearchFile@0x00114290"', stubs_section)
+        self.assertNotIn("sceCdLayerSearchFile@0x00114290", self.profile)
+
+    def test_profile_exposes_indirect_call_entry_0x1fc9d8(self):
+        # 0x001FC9D8 is a leaf delay helper inside FUN_001e8928's span, materialized at
+        # 0x1fcef4 and called via JALR at 0x1f6200 during boot.
+        entries_section = self.profile.split("entry_points = [", 1)[1].split("]", 1)[0]
+        self.assertIn('"entry_001fc9d8@0x001FC9D8"', entries_section)
+
     def test_profile_lets_the_ee_sdk_reach_the_sdrdrv_service(self):
         for name in ("sceSdRemoteInit@", "sceSdTransToIOP@", "sceSdRemote@"):
             self.assertNotIn(f'"{name}', self.profile)
@@ -171,6 +184,21 @@ class GeneratedHeadersTests(unittest.TestCase):
             copy_generated_headers(runner, include, private)
             for name in GENERATED_HEADERS:
                 self.assertEqual((include / name).read_text(), f"// {name}\n")
+
+    def test_skips_rewriting_identical_headers(self):
+        import os
+        with tempfile.TemporaryDirectory() as d:
+            private = Path(d) / "private"
+            runner, include = private / "runner", private / "include"
+            runner.mkdir(parents=True)
+            include.mkdir()
+            for name in GENERATED_HEADERS:
+                (runner / name).write_text(f"// {name}\n")
+                (include / name).write_text(f"// {name}\n")
+                os.utime(include / name, (1000.0, 1000.0))
+            copy_generated_headers(runner, include, private)
+            for name in GENERATED_HEADERS:
+                self.assertEqual((include / name).stat().st_mtime, 1000.0)
 
     def test_reports_a_missing_header(self):
         with tempfile.TemporaryDirectory() as d:
