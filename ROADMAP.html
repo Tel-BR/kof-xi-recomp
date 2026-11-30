@@ -330,6 +330,13 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
     "7",
     "10",
     "6",
+    "31",
+    "32",
+    "33",
+    "34",
+    "35",
+    "36",
+    "37",
     "5",
     "19",
     "22",
@@ -372,7 +379,7 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "id": "rollback",
       "name": "Rollback",
       "sub": "Marco 2 · determinismo",
-      "rows": 2
+      "rows": 4
     },
     {
       "id": "native",
@@ -845,27 +852,29 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "short": "Motor de rollback",
       "pt": "Motor de rollback e suíte synctest",
       "en": "Task 5: Seam 3 - Rollback Netplay Engine and Synctest Suite",
-      "summary": "Salvar, restaurar e ressimular o estado durante uma luta, com mais de 1.000 quadros sem divergência inexplicada, sem duplicar som nem gravações de memory card. É grande: vale quebrar em tickets antes de implementar.",
+      "summary": "Portão de rollback do Marco 2 dividido em 7 tickets tracer-bullet (#31 a #37) mais medição (#29) e determinismo (#30). O ponto de partida é a fronteira de quadro e entradas (#31).",
       "todo": [
-        "Fronteira de quadro repetível e um retrato de entrada por jogador por quadro (com a #10)",
-        "Levantar todo o estado necessário; a ADR-0004 é hipótese, não garantia",
-        "Synctest de 1.000+ quadros em várias profundidades",
-        "Sem efeitos colaterais duplicados na ressimulação",
-        "Desbloqueios sobrevivem ao restaurar (com a #27)"
+        "Fronteira de quadro repetível e um retrato de entrada por jogador por quadro (#31 com a #10)",
+        "Pesquisa de tecnologias de código aberto para matchmaking e transporte online (#32)",
+        "Salvar e restaurar estado da simulação com teste de 1 quadro (#33)",
+        "Sem efeitos colaterais duplicados na ressimulação (#34)",
+        "Desbloqueios sobrevivem ao restaurar (#35 com a #27)",
+        "Synctest de 1.000+ quadros em várias profundidades (#36)",
+        "Avaliar dirty-page tracking vs cópia completa (#37 com a #29)"
       ],
       "docs": [
         "docs/adr/0004-rollback-state-memory-regions.md",
         "docs/adr/0001-gs-rendering-outside-simulation.md",
         "docs/adr/0002-iop-rollback-and-subsystems.md"
       ],
-      "prompt": "/to-tickets #6\n\nSplit the rollback gate into tracer-bullet tickets with blocking edges.\nInputs: #6 acceptance, ADR-0004 (state boundary is a hypothesis), ADR-0001, ADR-0002.\nExisting children: #29 (cost), #30 (determinism). Do not duplicate them."
+      "prompt": "/implement #31\n\nEstablish a repeatable frame boundary during a Complete Fight, park guest execution, and latch one deterministic input snapshot per player per frame (coordinating with #10)."
     },
     {
       "n": "29",
       "m": "Marco 2",
       "lane": "rollback",
       "col": 6,
-      "row": 0,
+      "row": 3,
       "status": "ready",
       "kind": "Medição",
       "uses": "runtime",
@@ -884,8 +893,8 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "n": "30",
       "m": "Marco 2",
       "lane": "rollback",
-      "col": 6,
-      "row": 1,
+      "col": 7,
+      "row": 2,
       "status": "ready",
       "kind": "Verificação",
       "uses": "runtime",
@@ -1107,6 +1116,175 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
         "Sem arte: fallback claro; imagem continua 4:3"
       ],
       "prompt": "/implement #28\n\nAfter #25 closes.\nGoal: gallery art from the player's own disc in the widescreen margins.\nDone when: extracted and loaded locally; clear fallback when missing; the game image stays 4:3."
+    },
+    {
+      "n": "31",
+      "m": "Marco 2",
+      "lane": "rollback",
+      "col": 5,
+      "row": 2,
+      "status": "ready",
+      "kind": "Fronteira",
+      "uses": "runtime",
+      "short": "Fronteira de quadro",
+      "pt": "Fronteira de quadro repetível e entradas determinísticas por quadro",
+      "en": "Establish repeatable frame boundary and deterministic per-frame input latching",
+      "summary": "Ponto de sincronização no fim de cada quadro simulado com threads estacionadas, capturando uma entrada por jogador por quadro.",
+      "todo": [
+        "Fronteira de quadro estacionando a execução do jogo no fim de cada quadro",
+        "Retrato único de entrada por jogador devolvido em todo scePadRead (com a #10)",
+        "Interface de injeção offline de entradas determinísticas",
+        "Teste automatizado de reprodução de entradas idênticas"
+      ],
+      "docs": [
+        "docs/adr/0002-iop-rollback-and-subsystems.md"
+      ],
+      "prompt": "/implement #31\n\nEstablish a repeatable frame boundary during a Complete Fight, park guest execution, and latch one deterministic input snapshot per player per frame (coordinating with #10)."
+    },
+    {
+      "n": "32",
+      "m": "Marco 2",
+      "lane": "rollback",
+      "col": 5,
+      "row": 3,
+      "status": "ready",
+      "kind": "Pesquisa",
+      "uses": "docs",
+      "short": "Pesquisa online",
+      "pt": "Pesquisa de arquitetura online, matchmaking e transporte de netplay",
+      "en": "Survey open-source matchmaking, lobby, and netplay transport architectures",
+      "summary": "Avaliação de tecnologias de código aberto (Nakama matchmaker, GameNetworkingSockets, WebRTC, GekkoNet/GGPO) e recomendação de arquitetura online.",
+      "todo": [
+        "Avaliar Nakama (matchmaker, parties, RPCs) vs alternativas leves",
+        "Comparar transporte UDP e travessia NAT (GameNetworkingSockets, WebRTC, ENet)",
+        "Analisar integração de bibliotecas de rollback com transporte",
+        "Recomendar arquitetura online, hospedagem comunitária e licenças"
+      ],
+      "docs": [
+        "docs/wayfinder/base-to-playable-fight/research/rollback-on-static-recomp.md"
+      ],
+      "prompt": "/research #32\n\nSurvey open-source multiplayer infrastructure (Nakama matchmaker, GameNetworkingSockets/WebRTC/ENet transport, GekkoNet/GGPO session layers, licensing) and recommend an online architecture."
+    },
+    {
+      "n": "33",
+      "m": "Marco 2",
+      "lane": "rollback",
+      "col": 6,
+      "row": 0,
+      "status": "blocked",
+      "kind": "Motor",
+      "uses": "runtime",
+      "short": "Salvar e restaurar",
+      "pt": "Capturar e restaurar o estado da simulação com verificação de 1 quadro",
+      "en": "Capture and restore simulation state boundary with single-frame verification",
+      "summary": "Serializar e restaurar a memória da EE, Scratchpad e registradores CPU/VU0 (ADR-0004 como hipótese) com teste de ida e volta de 1 quadro sem divergência.",
+      "todo": [
+        "Serialização e restauração da RAM da EE, Scratchpad, registradores CPU/VU0 e temporizadores",
+        "Documentar inclusões e exclusões de memória (validando a hipótese da ADR-0004)",
+        "Teste automatizado de ida e volta de 1 quadro (salva em N, avança a N+1, restaura e compara)",
+        "Zero bytes de divergência contra a linha de base"
+      ],
+      "docs": [
+        "docs/adr/0004-rollback-state-memory-regions.md"
+      ],
+      "prompt": "/implement #33\n\nCapture and restore the simulation state boundary (ADR-0004 hypothesis) and prove zero divergence in a 1-frame restore roundtrip test during a Complete Fight."
+    },
+    {
+      "n": "34",
+      "m": "Marco 2",
+      "lane": "rollback",
+      "col": 6,
+      "row": 1,
+      "status": "blocked",
+      "kind": "Motor",
+      "uses": "runtime",
+      "short": "Efeitos colaterais",
+      "pt": "Suprimir desenho, duplicação de áudio e I/O na ressimulação",
+      "en": "Suppress rendering, audio duplicates, and I/O side effects during resimulation",
+      "summary": "Suprimir chamadas do GS durante o rollback (ADR-0001) e garantir áudio forward-only no IOP/SPU2 (ADR-0002) sem sons repetidos nem escritas em MC.",
+      "todo": [
+        "Suprimir comandos GS durante quadros ressimulados, desenhando só no quadro final",
+        "Áudio IOP/SPU2 forward-only ou silenciado no rollback sem duplicar pacotes",
+        "Bloqueio de escritas em memory card durante a ressimulação",
+        "Teste automatizado de rollback de 5-8 quadros verificando áudio e vídeo"
+      ],
+      "docs": [
+        "docs/adr/0001-gs-rendering-outside-simulation.md",
+        "docs/adr/0002-iop-rollback-and-subsystems.md"
+      ],
+      "prompt": "/implement #34\n\nSuppress GS rendering and IOP/SPU2 audio duplicates during rollback resimulation (ADR-0001, ADR-0002)."
+    },
+    {
+      "n": "35",
+      "m": "Marco 2",
+      "lane": "rollback",
+      "col": 6,
+      "row": 2,
+      "status": "blocked",
+      "kind": "Motor",
+      "uses": "runtime",
+      "short": "Persistência cheat",
+      "pt": "Verificar persistência do cheat desbloquear tudo no rollback",
+      "en": "Verify unlock-all character persistence across restore and resimulation",
+      "summary": "Garantir que as flags de desbloqueio na RAM da EE sobrevivam ao salvar, restaurar e ressimular sem regressão nem dessincronização.",
+      "todo": [
+        "Mapear flags de desbloqueio na RAM da EE do jogo",
+        "Teste automatizado de persistência de desbloqueios através de restaurações de estado",
+        "Garantir seleção consistente de personagens ocultos",
+        "Coordenar contrato com a issue #27"
+      ],
+      "docs": [
+        "docs/adr/0004-rollback-state-memory-regions.md"
+      ],
+      "prompt": "/implement #35\n\nVerify and preserve the unlock-all characters state across rollback restore and resimulation (coordinating with #27)."
+    },
+    {
+      "n": "36",
+      "m": "Marco 2",
+      "lane": "rollback",
+      "col": 7,
+      "row": 0,
+      "status": "blocked",
+      "kind": "Verificação",
+      "uses": "runtime",
+      "short": "Synctest 1.000 quadros",
+      "pt": "Suíte synctest de rollback multi-profundidade em 1.000+ quadros",
+      "en": "Implement 1,000-frame multi-depth rollback synctest suite",
+      "summary": "Portão offline de validação: 1.000+ quadros de luta contínua com profundidades de 1 a 8 quadros, parando na primeira divergência com relatório.",
+      "todo": [
+        "Synctest automatizado de 1.000+ quadros em luta completa no build GPU",
+        "Profundidades de rollback de 1 a 8 quadros e cargas repetidas do mesmo estado",
+        "Cobertura de ataques, acertos, combos, trocas de time e transições de round",
+        "Relatório detalhado de diagnóstico na primeira divergência de memória"
+      ],
+      "docs": [
+        "docs/wayfinder/base-to-playable-fight/research/rollback-on-static-recomp.md"
+      ],
+      "prompt": "/implement #36\n\nImplement the 1,000-frame multi-depth rollback synctest suite across representative fight scenarios with automated divergence reporting."
+    },
+    {
+      "n": "37",
+      "m": "Marco 2",
+      "lane": "rollback",
+      "col": 7,
+      "row": 1,
+      "status": "blocked",
+      "kind": "Otimização",
+      "uses": "runtime",
+      "short": "Dirty-page tracking",
+      "pt": "Avaliar e validar dirty-page tracking para captura de estado",
+      "en": "Evaluate and validate dirty-page tracking for rollback state capture",
+      "summary": "Rastrear páginas modificadas na RAM da EE, provar restauração idêntica à cópia completa em 1.000 quadros e decidir com medições se compensa manter.",
+      "todo": [
+        "Implementar tracking de páginas modificadas na RAM da EE",
+        "Validar paridade bit a bit contra cópia completa na suíte de 1.000 quadros",
+        "Comparar tempos de cópia e overhead de tracking (alimentando a #29)",
+        "Recomendação documentada de manter ou descartar com base nos números"
+      ],
+      "docs": [
+        "docs/wayfinder/base-to-playable-fight/research/rollback-on-static-recomp.md"
+      ],
+      "prompt": "/implement #37\n\nEvaluate dirty-page memory tracking against full-state capture, verify bit-identical restore on 1,000 frames, and recommend retain/discard based on benchmarks (with #29)."
     }
   ],
   "edges": [
@@ -1325,6 +1503,108 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "to": "28",
       "type": "parent",
       "label": "spec-mãe"
+    },
+    {
+      "from": "31",
+      "to": "33",
+      "type": "block",
+      "label": "fronteira de quadro necessária para salvar estado"
+    },
+    {
+      "from": "33",
+      "to": "34",
+      "type": "block",
+      "label": "salvar e restaurar antes de suprimir efeitos"
+    },
+    {
+      "from": "33",
+      "to": "35",
+      "type": "block",
+      "label": "salvar e restaurar antes de verificar persistência"
+    },
+    {
+      "from": "34",
+      "to": "36",
+      "type": "block",
+      "label": "efeitos suprimidos para synctest longo"
+    },
+    {
+      "from": "35",
+      "to": "36",
+      "type": "block",
+      "label": "desbloqueios estáveis para synctest longo"
+    },
+    {
+      "from": "36",
+      "to": "37",
+      "type": "block",
+      "label": "synctest base para validar paridade do dirty tracking"
+    },
+    {
+      "from": "6",
+      "to": "31",
+      "type": "parent",
+      "label": "sub-issue da #6"
+    },
+    {
+      "from": "6",
+      "to": "32",
+      "type": "parent",
+      "label": "sub-issue da #6"
+    },
+    {
+      "from": "6",
+      "to": "33",
+      "type": "parent",
+      "label": "sub-issue da #6"
+    },
+    {
+      "from": "6",
+      "to": "34",
+      "type": "parent",
+      "label": "sub-issue da #6"
+    },
+    {
+      "from": "6",
+      "to": "35",
+      "type": "parent",
+      "label": "sub-issue da #6"
+    },
+    {
+      "from": "6",
+      "to": "36",
+      "type": "parent",
+      "label": "sub-issue da #6"
+    },
+    {
+      "from": "6",
+      "to": "37",
+      "type": "parent",
+      "label": "sub-issue da #6"
+    },
+    {
+      "from": "33",
+      "to": "29",
+      "type": "soft",
+      "label": "medições completas usam a #33"
+    },
+    {
+      "from": "33",
+      "to": "30",
+      "type": "soft",
+      "label": "determinismo reusa a fronteira de estado da #33"
+    },
+    {
+      "from": "10",
+      "to": "31",
+      "type": "soft",
+      "label": "entrada única por quadro coordena com a #10"
+    },
+    {
+      "from": "27",
+      "to": "35",
+      "type": "soft",
+      "label": "desbloqueios sobrevivem coordena com a #27"
     }
   ],
   "decisions": [
