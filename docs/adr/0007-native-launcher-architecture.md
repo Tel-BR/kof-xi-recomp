@@ -29,3 +29,13 @@ O launcher é concebido com as seguintes decisões:
 6. **Pulo da Notificação de Salvamento e Tratamento de Erros**: A opção de pular a notificação de Memory Card vem ativada por padrão. O aviso visual só é suprimido quando a checagem e o carregamento do save ocorrem com sucesso; em caso de save ausente, corrompido ou erro de leitura, o pulo é cancelado e a tela/prompt original do PS2 é reexibida, impedindo que falhas sejam ocultadas ou que dados sejam sobrescritos silenciosamente.
 7. **Apresentação em Telas Widescreen**: O launcher oferece quatro modos de apresentação: margens com gradiente suave (padrão), barras pretas puras, arte da galeria local (extraída diretamente do disco do usuário sem distribuir assets no repositório) e esticar para 16:9 (com aviso visual no launcher sobre distorção da imagem 4:3 original).
 8. **Escopo do Color Edit e Personalizações**: A investigação de personalizações externas para o Marco 3 fica estritamente delimitada aos dados de paleta nativos do Color Edit da versão de PS2 (estrutura de paleta, persistência em RAM/save e compatibilidade com rollback netplay). Substituição arbitrária de sprites ou texturas 3D permanece fora do escopo deste marco.
+
+---
+
+## Amendment, 2026-11-30 (owner decision)
+
+While the launcher is being developed it runs as a Python/tkinter script (`python -m tools.launcher`, or `run_launcher.bat`), so every edit takes effect without a rebuild. The standalone `.exe` of point 1 is built only after the owner approves the launcher. The `game.ini` storage and the other points stand; the settings logic is written to be ported to C++ unchanged in behavior (`tests/test_launcher.py` is the specification to port).
+
+## Emenda, 30/11/2026 (decisão do dono)
+
+Enquanto o launcher está em desenvolvimento, ele roda como script Python/tkinter (`python -m tools.launcher`, ou `run_launcher.bat`), para que cada edição valha sem recompilar. O `.exe` independente do ponto 1 só é gerado depois que o dono aprovar o launcher. O armazenamento no `game.ini` e os demais pontos continuam valendo; a lógica de configurações foi escrita para ser portada para C++ sem mudar o comportamento (`tests/test_launcher.py` é a especificação a portar).

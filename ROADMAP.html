@@ -986,16 +986,27 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "lane": "native",
       "col": 5,
       "row": 3,
-      "status": "ready",
+      "status": "active",
       "kind": "Funcionalidade",
       "uses": "launcher",
       "short": "Launcher + teclado",
       "pt": "Launcher com controles de teclado salvos",
       "en": "Launch the native game with persistent keyboard settings",
       "summary": "O jogador abre o launcher, configura o teclado, salva e inicia o jogo com essas teclas. É a base das outras opções do launcher.",
+      "done": [
+        "Launcher em Python/tkinter (python -m tools.launcher, run_launcher.bat); o .exe em C++ fica para depois da aprovação do dono (emenda na ADR-0007)",
+        "Janela lê e grava as teclas do Jogador 1 no game.ini ao lado do runner; só as linhas key_* mudam, comentários e demais opções ficam intactos, com cópia game.ini.bak",
+        "Teclas conflitantes, botão sem tecla, código inválido ou linha ilegível aparecem com mensagem clara; salvar e jogar ficam bloqueados enquanto houver erro",
+        "Runner ou game.ini ausente aparece com mensagem apontando para o setup.bat; runner que fecha em 2,5 s mostra o código de saída",
+        "52 testes em tests/test_launcher.py; janela real conferida em pasta temporária, sem tocar no jogo"
+      ],
       "todo": [
-        "Configurações sobrevivem a reinícios e valem na partida pelo caminho de entrada existente",
-        "Runtime ausente ou configuração inválida aparecem com mensagem clara"
+        "Conferir em jogo (exige runtime.lock): iniciar pelo launcher com uma tecla alterada e ver a mudança na partida, depois reiniciar o launcher e ver a tecla salva",
+        "Aprovação do dono antes de portar para o .exe"
+      ],
+      "docs": [
+        "tools/launcher/README.md",
+        "docs/adr/0007-native-launcher-architecture.md"
       ],
       "prompt": "/implement #22\n\nGoal: a launcher where the player sets keyboard controls, saves them and starts the game.\nDone when: settings persist across restarts and reach gameplay through the existing input path; bad settings are reported clearly.\nCheck #19's launcher decisions first.",
       "after": [
