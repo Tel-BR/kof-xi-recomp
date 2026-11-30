@@ -57,6 +57,22 @@ PS2RECOMP_OPTIONS = (
     "-DCMAKE_C_FLAGS=/DWIN32 /D_WINDOWS /MP /utf-8",
 )
 
+# Play configuration: logs, aggressive logs and IOP RPC trace disabled for performance.
+PS2RECOMP_PLAY_OPTIONS = (
+    *PS2RECOMP_OPTIONS,
+    "-DPS2X_ENABLE_RUNTIME_LOGS=OFF",
+    "-DPS2X_ENABLE_IOP_RPC_TRACE=OFF",
+    "-DPS2X_ENABLE_AGRESSIVE_LOGS=OFF",
+)
+
+# Diagnostic configuration: verbose runtime logs and IOP RPC trace enabled.
+PS2RECOMP_DIAGNOSTIC_OPTIONS = (
+    *PS2RECOMP_OPTIONS,
+    "-DPS2X_ENABLE_RUNTIME_LOGS=ON",
+    "-DPS2X_ENABLE_IOP_RPC_TRACE=ON",
+    "-DPS2X_ENABLE_AGRESSIVE_LOGS=OFF",
+)
+
 FETCHCONTENT_SOURCES = (
     ("RAYLIB", "raylib"),
     ("ELFIO", "elfio"),

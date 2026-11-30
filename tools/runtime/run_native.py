@@ -12,6 +12,8 @@ import sys
 REPO = Path(__file__).resolve().parents[2]
 GPU_BUILD = REPO / "private/tools/PS2Recomp-Fixer/build/ps2recomp"
 GPU_RUNNER = GPU_BUILD / "ps2xRuntime/Release/ps2EntryRunner.exe"
+GPU_PLAY_BUILD = REPO / "private/tools/PS2Recomp-Fixer/build/ps2recomp-play"
+GPU_PLAY_RUNNER = GPU_PLAY_BUILD / "ps2xRuntime/Release/ps2EntryRunner.exe"
 
 
 def from_repo(path):
@@ -39,6 +41,8 @@ def stop(process):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--exe", type=Path, help="explicit diagnostic executable")
+    parser.add_argument("--config", choices=["play", "diagnostic"], default=None,
+                        help="build configuration (play or diagnostic); default: play if built, else diagnostic")
     parser.add_argument("--replay", type=Path, help="power-on PCSX2 .p2m2 recording")
     parser.add_argument("--max-frames", type=int, help="stop at this emulated VSync")
     parser.add_argument("--timeout", type=float, help="stop after this many host seconds")
@@ -54,9 +58,20 @@ def main(argv=None):
     if (args.headless or args.unthrottled) and args.exe is None:
         parser.error("--headless and --unthrottled require an explicit legacy diagnostic --exe")
 
-    exe = from_repo(args.exe) if args.exe else GPU_RUNNER
+    if args.exe:
+        exe = from_repo(args.exe)
+    elif args.config == "play":
+        exe = GPU_PLAY_RUNNER
+    elif args.config == "diagnostic":
+        exe = GPU_RUNNER
+    elif GPU_PLAY_RUNNER.is_file():
+        exe = GPU_PLAY_RUNNER
+    else:
+        exe = GPU_RUNNER
+
     if not exe.is_file():
-        print(f"Runtime executable not found: {exe}\nBuild the GPU runtime with build_runtime.bat.", file=sys.stderr)
+        config_hint = f" ({args.config})" if args.config else ""
+        print(f"Runtime executable not found: {exe}\nBuild the GPU runtime with build_runtime.bat{config_hint}.", file=sys.stderr)
         return 1
 
     command = [str(exe)]

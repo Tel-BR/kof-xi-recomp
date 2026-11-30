@@ -8,9 +8,10 @@
 | Run the local Reference Scenario | `run_replay.bat` |
 | Play a specific power-on recording | `run_replay.bat "path\to\recording.p2m2"` |
 | Set up a fresh clone with your own disc | `setup.bat --iso "path\to\KOF XI.iso"` |
-| Rebuild an already configured GPU checkout | `build_runtime.bat` |
+| Rebuild play runtime (logs off) | `build_runtime.bat play` (default) |
+| Rebuild diagnostic runtime (logs on) | `build_runtime.bat diagnostic` |
 
-Both launchers use the Release runner under `private/tools/PS2Recomp-Fixer/build/ps2recomp/ps2xRuntime/Release` and read the adjacent `game.ini`. The user's disc, extracted boot ELF, recordings, and logs stay under `private/`. The no-argument replay uses the local `issue11_2026-11-26.p2m2`, the current-build recording from issue #11. Without it, the launcher falls back to the retired `ticket19.p2m2`, then to `ticket19_trunc1000.p2m2`.
+The play runner builds into `private/tools/PS2Recomp-Fixer/build/ps2recomp-play/ps2xRuntime/Release` (with `PS2X_ENABLE_RUNTIME_LOGS=OFF`, `PS2X_ENABLE_IOP_RPC_TRACE=OFF` and `PS2X_ENABLE_AGRESSIVE_LOGS=OFF`), while the diagnostic runner builds into `private/tools/PS2Recomp-Fixer/build/ps2recomp/ps2xRuntime/Release`. Both keep adjacent `game.ini` and DLL dependencies staged. The user's disc, extracted boot ELF, recordings, and logs stay under `private/`. The no-argument replay uses the local `issue11_2026-11-26.p2m2`, the current-build recording from issue #11. Without it, the launcher falls back to the retired `ticket19.p2m2`, then to `ticket19_trunc1000.p2m2`.
 
 The runtime reads both recorded controller packets at the emulated VSync, including analog axes and pressures. The runner closes at the file's declared length. Savestate-based recordings require emulator state and are rejected. The GPU port and the Reference Emulator start the game through different boot paths. The replay's timing follows the recording tables, and visual or game-state parity needs a separate comparison.
 

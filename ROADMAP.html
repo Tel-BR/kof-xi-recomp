@@ -1,0 +1,2192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KOF XI Recomp · Roadmap</title>
+<!--
+  Painel do roadmap do KOF XI Recomp. Arquivo único, funciona offline.
+
+  HOW TO UPDATE (agents): see docs/adr/0006-update-roadmap-before-commit.md.
+  - All content lives in the JSON data block (id "roadmap-data") right after the CSS.
+  - Before every commit: update your issue entry (status, todo/done, evidence, prompt, snapshot date),
+    then run: python tools/roadmap/check_roadmap.py   (add --online to compare with GitHub).
+  - Edit with targeted replacements; never rewrite the whole file (other agents may be editing it).
+  - Status values: done, active, review, ready, blocked, spec. "waiting" is computed by the panel
+    from the gate rule; do not write it.
+  - Edges: "block" = blocks, "soft" = coordinates/relates, "parent" = parent spec.
+  - Hard rule: nothing from the games here.
+-->
+<style>
+:root{
+  --bg:#f4f3ef; --panel:#ffffff; --panel-2:#fafaf7; --ink:#1d1f23; --ink-2:#4a4f57; --ink-3:#7c818a;
+  --line:#dddbd3; --line-2:#c9c6bc; --lane:#efede7; --lane-alt:#f7f6f2; --accent:#1d4ed8;
+  --done:#4f7a5d; --done-bg:#e6efe8; --active:#b45309; --active-bg:#fbeedd;
+  --review:#6d4bb5; --review-bg:#eee8fa; --ready:#1f5fae; --ready-bg:#e3ecf8;
+  --blocked:#b3363d; --blocked-bg:#f8e5e5; --spec:#5b5f66; --spec-bg:#ebebe8;
+  --edge:#8b8f97; --edge-soft:#a8acb3; --gate:#b45309;
+  --shadow:0 1px 2px rgba(20,20,20,.06),0 2px 8px rgba(20,20,20,.04);
+  --mono:ui-monospace,"Cascadia Code","JetBrains Mono",Consolas,monospace;
+  --sans:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;
+}
+:root[data-theme="dark"]{
+  --bg:#15171b; --panel:#1d2026; --panel-2:#22262d; --ink:#e8e9ec; --ink-2:#b4b8c0; --ink-3:#868b94;
+  --line:#2e323a; --line-2:#3c414a; --lane:#1a1d22; --lane-alt:#1e2127; --accent:#7aa2ff;
+  --done:#7fb08e; --done-bg:#20302a; --active:#f0a35a; --active-bg:#3a2a19;
+  --review:#b39af0; --review-bg:#2c2540; --ready:#7fb0f0; --ready-bg:#1d2a3d;
+  --blocked:#ec7d83; --blocked-bg:#3a2023; --spec:#a9adb4; --spec-bg:#2a2d33;
+  --edge:#6b7079; --edge-soft:#555a63; --gate:#f0a35a;
+  --shadow:0 1px 2px rgba(0,0,0,.3);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+.mono{font-family:var(--mono)}
+
+/* ---------- topo ---------- */
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 28px;align-items:end;padding:22px 28px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.title h1{margin:0;font-size:22px;letter-spacing:-.01em;font-weight:650}
+.title p{margin:3px 0 0;color:var(--ink-2);font-size:13.5px}
+.title p a{color:inherit}
+.top-right{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.sync{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2);padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel-2)}
+.sync i{width:8px;height:8px;border-radius:50%;background:var(--ink-3)}
+.sync[data-s="ok"] i{background:var(--done)} .sync[data-s="off"] i{background:var(--blocked)} .sync[data-s="loading"] i{background:var(--active)}
+.btn{border:1px solid var(--line);background:var(--panel-2);border-radius:8px;padding:6px 10px;cursor:pointer;font-size:12.5px}
+.btn:hover{border-color:var(--line-2);background:var(--panel)}
+.btn:focus-visible,.node:focus-visible,.mini:focus-visible,.chip:focus-visible,.fchip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+.kpis{grid-column:1/-1;display:grid;grid-template-columns:minmax(260px,1.2fr) repeat(3,minmax(150px,1fr));gap:14px}
+.kpi{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel-2)}
+.kpi h3{margin:0 0 6px;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
+.kpi .big{font-size:20px;font-weight:650}
+.kpi .big small{font-size:13px;color:var(--ink-3);font-weight:500}
+.bar{display:flex;height:8px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:8px}
+.bar span{display:block;height:100%}
+.legend-s{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12px;color:var(--ink-2)}
+.legend-s b{font-weight:600;color:var(--ink)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow)}
+.eyebrow{font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3)}
+/* ---------- barra de ferramentas ---------- */
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:16px 28px 10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--panel-2)}
+.seg button{border:0;background:none;padding:6px 12px;cursor:pointer;font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.search{flex:0 1 260px;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:6px 10px;font:inherit;font-size:13px;color:var(--ink)}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:var(--panel-2);border-radius:999px;padding:4px 10px;font-size:12.5px;cursor:pointer}
+.fchip[aria-pressed="false"]{opacity:.45;text-decoration:line-through}
+.spacer{flex:1}
+.zoom{display:inline-flex;gap:4px;align-items:center}
+.zoom span{font-size:12px;color:var(--ink-3);min-width:40px;text-align:center}
+
+/* ---------- mapa ---------- */
+.mapwrap{margin:0 28px;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:auto;position:relative;height:calc(100vh - 120px);min-height:520px;cursor:grab}
+.mapwrap.panning{cursor:grabbing;user-select:none}
+.sizer{position:relative}
+.canvas{position:absolute;left:0;top:0;transform-origin:0 0}
+.band{position:absolute;top:0;height:44px;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:12.5px;font-weight:600;color:var(--ink-2);border-bottom:1px solid var(--line)}
+.band small{font-weight:500;color:var(--ink-3)}
+.band.accent{color:var(--active)}
+.band.accent::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--active)}
+.colshade{position:absolute;top:44px;bottom:0;background:var(--active);opacity:.035;pointer-events:none}
+.lane{position:absolute;left:0;border-top:1px solid var(--line)}
+.lane:nth-child(even){background:var(--lane-alt)}
+.lane-label{position:absolute;left:0;top:0;bottom:0;width:168px;padding:12px 14px;border-right:1px solid var(--line);background:var(--lane)}
+.lane-label b{display:block;font-size:13.5px}
+.lane-label span{display:block;font-size:12px;color:var(--ink-3);margin-top:2px}
+.lane-label em{display:block;font-style:normal;font-size:12px;color:var(--ink-2);margin-top:8px}
+.gate{position:absolute;top:44px;bottom:0;width:0;border-left:2px dashed var(--gate);opacity:.7;pointer-events:none}
+.gate-tag{position:absolute;top:52px;transform:translateX(-50%);background:var(--active-bg);color:var(--active);border:1px solid currentColor;border-radius:999px;padding:2px 9px;font-size:11.5px;font-weight:600;white-space:nowrap;pointer-events:none}
+svg.edges{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
+svg.edges path{fill:none;stroke:var(--edge);stroke-width:1.6;transition:opacity .15s}
+svg.edges path.soft{stroke:var(--edge-soft);stroke-dasharray:5 4;stroke-width:1.3}
+svg.edges path.parent{stroke:var(--spec);stroke-dasharray:2 4;stroke-width:1.3;display:none}
+svg.edges path.decision{stroke:var(--review);stroke-dasharray:1 4;stroke-linecap:round;stroke-width:1.8;display:none}
+svg.edges path.lit{opacity:1!important;display:inline;stroke-width:2.2}
+svg.edges path.block.lit{stroke:var(--ink)}
+svg.edges path.soft.lit{stroke:var(--ink-2)}
+
+.node{position:absolute;width:192px;height:48px;display:block;text-align:left;border:1px solid var(--line-2);border-left:4px solid var(--c);background:var(--panel);border-radius:8px;padding:5px 9px 5px 9px;cursor:pointer;box-shadow:var(--shadow);transition:opacity .15s,transform .15s,border-color .15s;z-index:2}
+.node:hover{transform:translateY(-1px);border-color:var(--c);border-left-color:var(--c)}
+.node .l1{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--ink-3)}
+.node .l1 .mono{font-weight:700;color:var(--ink);font-size:12px}
+.node .l1 .st{margin-left:auto;color:var(--c);font-weight:600}
+.node .l2{font-size:13px;font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+.node.s-done{background:var(--panel-2)} .node.s-done .l2{color:var(--ink-2);font-weight:500}
+.node.gatek{box-shadow:0 0 0 3px var(--active-bg),var(--shadow)}
+.node .fresh,.mini .fresh{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-left:2px}
+.node.sel,.mini.sel{outline:2px solid var(--ink);outline-offset:2px}
+
+.group{position:absolute;width:192px;border:1px solid var(--line-2);border-radius:9px;background:var(--panel-2);padding:6px;z-index:2;box-shadow:var(--shadow)}
+.group h4{margin:0 2px 4px;font-size:11.5px;font-weight:600;color:var(--ink-3);display:flex;justify-content:space-between;letter-spacing:.02em}
+.mini{display:flex;align-items:center;gap:6px;width:100%;height:26px;margin-top:4px;border:1px solid var(--line);border-left:3px solid var(--c);background:var(--panel);border-radius:6px;padding:0 7px;cursor:pointer;font-size:12px;text-align:left;transition:opacity .15s}
+.mini .mono{font-weight:700;font-size:11.5px}
+.mini span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+.chips{display:grid;grid-template-columns:repeat(7,22px);gap:4px;justify-content:space-between;padding:0 2px}
+.chip{width:22px;height:22px;border-radius:5px;border:1px solid var(--line);background:var(--done-bg);color:var(--done);font:600 10.5px/20px var(--mono);text-align:center;padding:0;cursor:pointer;transition:opacity .15s}
+.chip:hover{border-color:var(--done)}
+.chip.sel{outline:2px solid var(--ink);outline-offset:1px}
+
+.canvas.focus .node:not(.lit),.canvas.focus .mini:not(.lit),.canvas.focus .chip:not(.lit){opacity:.22}
+.canvas.focus svg.edges path:not(.lit){opacity:.07}
+.canvas .dim{opacity:.18!important}
+.canvas .match{box-shadow:0 0 0 3px var(--accent)!important}
+
+.maplegend{display:flex;flex-wrap:wrap;gap:6px 18px;padding:10px 28px 0;font-size:12.5px;color:var(--ink-2);align-items:center}
+.maplegend svg{vertical-align:middle;margin-right:5px}
+
+/* ---------- lista ---------- */
+.list{margin:0 28px;display:none}
+.list section{margin-bottom:18px}
+.list h3{margin:0 0 6px;font-size:13px;letter-spacing:.03em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.row{display:grid;grid-template-columns:52px 118px minmax(0,1.3fr) minmax(0,1fr) 120px;gap:12px;align-items:center;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-bottom:5px;cursor:pointer}
+.row:hover{border-color:var(--line-2)}
+.row .en{color:var(--ink-3);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rel{font-size:12px;color:var(--ink-2)}
+.row .upd{font-size:12px;color:var(--ink-3);text-align:right}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--c);background:var(--cb);border-radius:999px;padding:2px 9px;white-space:nowrap}
+
+/* ---------- gaveta ---------- */
+.scrim{position:fixed;inset:0;background:rgba(10,10,12,.18);opacity:0;pointer-events:none;transition:opacity .15s;z-index:20}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(500px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-8px 0 24px rgba(0,0,0,.08);transform:translateX(102%);transition:transform .2s ease;z-index:21;display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dhead{padding:16px 18px 12px;border-bottom:1px solid var(--line)}
+.dhead .row1{display:flex;align-items:center;gap:8px}
+.dhead .num{font:700 15px var(--mono)}
+.dhead .x{margin-left:auto}
+.dhead h2{margin:8px 0 2px;font-size:18px;line-height:1.3;font-weight:650}
+.dhead .en{color:var(--ink-3);font-size:12.5px}
+.dbody{padding:14px 18px 28px;overflow:auto}
+.dbody h4{margin:18px 0 6px;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink-3);font-weight:600}
+.dbody h4:first-child{margin-top:0}
+.dbody p{margin:0 0 8px;color:var(--ink-2)}
+.dbody ul{margin:0;padding-left:18px;color:var(--ink-2)}
+.dbody li{margin:3px 0}
+.todo{list-style:none;padding:0!important}
+.todo li{display:grid;grid-template-columns:18px 1fr;gap:6px}
+.todo li::before{content:"";width:12px;height:12px;border:1.5px solid var(--ink-3);border-radius:3px;margin-top:4px}
+.todo.donel li::before{border-color:var(--done);background:var(--done)}
+.rels{display:grid;gap:6px}
+.rel{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;font-size:13px;align-items:start}
+.rel>span:first-child{color:var(--ink-3);font-size:12px;padding-top:3px}
+.links{display:flex;flex-wrap:wrap;gap:5px}
+.lk{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);background:var(--panel-2);border-radius:6px;padding:2px 7px;font-size:12px;cursor:pointer;color:var(--ink);text-decoration:none}
+.lk:hover{border-color:var(--line-2)}
+.lk .why{color:var(--ink-3)}
+.lk2{flex-direction:column;align-items:flex-start;gap:1px;padding:4px 8px}.lk2 .why{font-size:11.5px}
+.prompt{position:relative;border:1px solid var(--line);border-radius:9px;background:var(--panel-2)}
+.prompt pre{margin:0;padding:12px 14px;font:12.5px/1.55 var(--mono);white-space:pre-wrap;word-break:break-word;color:var(--ink)}
+.prompt .copy{position:absolute;top:8px;right:8px}
+.note{font-size:12.5px;color:var(--ink-3)}
+.warn{border:1px solid var(--active);background:var(--active-bg);color:var(--ink);border-radius:8px;padding:8px 10px;font-size:13px;margin-bottom:10px}
+.ghl{display:inline-block;margin-top:14px}
+
+/* ---------- rodapé ---------- */
+.foot{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;padding:20px 28px 40px}
+.foot details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 16px}
+.foot summary{cursor:pointer;font-weight:600}
+.foot p,.foot li{color:var(--ink-2);font-size:13.5px}
+.newtray{margin:12px 28px 0;display:none}
+.newtray.on{display:block}
+
+@media (max-width:900px){
+  .top{grid-template-columns:1fr;padding:18px 16px 14px}.top-right{justify-content:flex-start}
+  .kpis{grid-template-columns:1fr 1fr}.kpis .kpi:first-child{grid-column:1/-1}
+  .tools,.maplegend{padding-left:16px;padding-right:16px}
+  .mapwrap,.list,.newtray{margin-left:16px;margin-right:16px}.foot{padding:18px 16px 32px}
+  .row{grid-template-columns:44px minmax(0,1fr) auto}.row .en,.row .rel{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* ---------- estado calculado: aguarda portão ---------- */
+:root{--waiting:#5d7480;--waiting-bg:#e5ecef}
+:root[data-theme="dark"]{--waiting:#93aebb;--waiting-bg:#22303a}
+
+/* ---------- plano: o que pode rodar agora ---------- */
+.plan{margin:16px 28px 0;padding:16px 18px 18px}
+.plan-head{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;justify-content:space-between}
+.plan-head h2{margin:2px 0 0;font-size:18px;font-weight:650}
+.plan-head p{margin:4px 0 0;color:var(--ink-2);font-size:13.5px;max-width:92ch}
+.plan-head .actions{display:flex;gap:8px}
+.combo{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}
+.combo .slot{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--panel-2);border-radius:9px;padding:6px 6px 6px 10px;font-size:13px}
+.combo .slot .who{font:700 11px var(--mono);color:var(--bg);background:var(--ink);border-radius:5px;padding:2px 6px}
+.combo .slot .tr{color:var(--ink-3);font-size:12px}
+.tracks{display:grid;grid-template-columns:1.15fr 1.15fr .85fr 1fr;gap:12px;margin-top:14px}
+.track{border:1px solid var(--line);border-radius:10px;background:var(--panel-2);padding:10px 10px 8px;min-width:0}
+.track h3{margin:0;font-size:13.5px;font-weight:650;display:flex;align-items:center;gap:8px}
+.track h3 .rule{font-size:11.5px;font-weight:600;color:var(--ink-3);border:1px solid var(--line);border-radius:999px;padding:1px 8px;white-space:nowrap}
+.track .lock{font:11.5px var(--mono);color:var(--ink-3);margin:3px 0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track .lock.none{font-family:var(--sans)}
+.track .sub{font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3);margin:10px 2px 4px}
+.item{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:stretch;margin-bottom:5px}
+.item .open{display:grid;grid-template-columns:40px minmax(0,1fr);gap:6px;align-items:center;text-align:left;border:1px solid var(--line);border-left:3px solid var(--c);background:var(--panel);border-radius:7px;padding:6px 8px;cursor:pointer;min-width:0}
+.item .open:hover{border-color:var(--line-2);border-left-color:var(--c)}
+.item .open .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.item .open small{display:block;color:var(--ink-3);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .cp{border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:0 9px;cursor:pointer;font-size:12px;color:var(--ink-2)}
+.item .cp:hover{border-color:var(--line-2);color:var(--ink)}
+.item.cur .open{box-shadow:0 0 0 2px var(--active-bg);border-color:var(--active)}
+.item.later .open{opacity:.85}
+.tag{display:inline-block;font-size:10.5px;font-weight:650;border-radius:4px;padding:0 5px;margin-left:4px;vertical-align:1px}
+.tag.you{background:var(--review-bg);color:var(--review)}
+.tag.nowt{background:var(--active-bg);color:var(--active)}
+.wait{display:flex;flex-wrap:wrap;gap:5px}
+.wait .lk{font-size:12px}
+.empty{font-size:12.5px;color:var(--ink-3);padding:4px 2px}
+.runs{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--panel-2)}
+.howrun{border:1px solid var(--line);border-radius:9px;background:var(--panel-2);padding:10px 12px;font-size:13px;color:var(--ink-2)}
+.howrun b{color:var(--ink)}
+.prompt pre .ft{color:var(--ink-3)}
+@media (max-width:1100px){.tracks{grid-template-columns:1fr 1fr}}
+@media (max-width:900px){.plan{margin:14px 16px 0}.tracks{grid-template-columns:1fr}}
+</style>
+
+<script type="application/json" id="roadmap-data">
+{
+  "snapshot": "2026-11-30",
+  "repo": "Tel-BR/kof-xi-recomp",
+  "statuses": {
+    "done": {
+      "label": "Concluída",
+      "desc": "Fechada no GitHub."
+    },
+    "active": {
+      "label": "Em andamento",
+      "desc": "Tem trabalho recente; falta fechar os critérios."
+    },
+    "review": {
+      "label": "Reconciliar",
+      "desc": "Reaberta ou revisada pelo dono: conferir o que ainda vale no runtime atual antes de implementar."
+    },
+    "ready": {
+      "label": "Pronta",
+      "desc": "Nada no tracker a bloqueia."
+    },
+    "waiting": {
+      "label": "Aguarda portão",
+      "desc": "Calculado pelo painel: livre no tracker, mas mexe no código do jogo e o marco dela só começa depois do portão #16."
+    },
+    "blocked": {
+      "label": "Bloqueada",
+      "desc": "Depende de outra issue aberta."
+    },
+    "spec": {
+      "label": "Spec",
+      "desc": "Documento-mãe; orienta os tickets."
+    }
+  },
+  "gate": {
+    "col": 5,
+    "label": "Portão: #16 verde",
+    "issue": "16",
+    "holds": [
+      "Marco 2",
+      "Marco 3"
+    ],
+    "exempt": [
+      "docs",
+      "launcher"
+    ],
+    "rule": "Decisão do dono (29/11): antes do portão #16 ficar verde, os Marcos 2 e 3 só avançam no que não mexe no código do jogo (decisões, pesquisas, triagens e a interface do launcher)."
+  },
+  "tracks": [
+    {
+      "id": "runtime",
+      "name": "Runtime",
+      "rule": "um agente por vez",
+      "lock": "private/locks/runtime.lock",
+      "desc": "Mexe em private/tools/PS2Recomp-Fixer, compila ou roda o jogo. Há uma pasta de build e uma janela do jogo, então só um agente por vez.",
+      "footer": "Parallel mode: other agents may be working in this folder (docs/agents/parallel-work.md). Claim: create private/locks/claims/{n}.txt now, delete it when done. Hold private/locks/runtime.lock while you edit private/tools/PS2Recomp-Fixer, build or run the game; if another agent holds it, stop and report. Stay on the current branch; stage only your own files.\nBefore each commit: update #{n} in ROADMAP.html and run python tools/roadmap/check_roadmap.py (ADR-0006)."
+    },
+    {
+      "id": "launcher",
+      "name": "Launcher",
+      "rule": "um agente por vez",
+      "lock": "private/locks/launcher.lock",
+      "desc": "Código e interface do launcher. Rodar o jogo para conferir também pede a trava do runtime.",
+      "footer": "Parallel mode: other agents may be working in this folder (docs/agents/parallel-work.md). Claim: create private/locks/claims/{n}.txt now, delete it when done. Hold private/locks/launcher.lock while you edit launcher code; running the game also needs private/locks/runtime.lock (if taken, stop and report). Stay on the current branch; stage only your own files.\nBefore each commit: update #{n} in ROADMAP.html and run python tools/roadmap/check_roadmap.py (ADR-0006)."
+    },
+    {
+      "id": "docs",
+      "name": "Decisões e documentos",
+      "rule": "em paralelo",
+      "lock": null,
+      "desc": "Triagem, pesquisa, decisões e tickets. Não compila nem roda o jogo, então várias podem rodar juntas.",
+      "footer": "Parallel mode: other agents may be working in this folder (docs/agents/parallel-work.md). Claim: create private/locks/claims/{n}.txt now, delete it when done. Do not edit the runtime, build or run the game. Stay on the current branch; stage only your own files.\nBefore each commit: update #{n} in ROADMAP.html and run python tools/roadmap/check_roadmap.py (ADR-0006)."
+    }
+  ],
+  "priority": [
+    "18",
+    "16",
+    "8",
+    "9",
+    "7",
+    "10",
+    "6",
+    "5",
+    "19",
+    "23",
+    "22",
+    "29",
+    "30",
+    "20",
+    "21",
+    "24",
+    "25",
+    "26",
+    "27",
+    "28"
+  ],
+  "lanes": [
+    {
+      "id": "plan",
+      "name": "Planejamento",
+      "sub": "Mapa de decisões e spec",
+      "rows": 2
+    },
+    {
+      "id": "pipe",
+      "name": "Pipeline de build",
+      "sub": "Disco → símbolos → runtime",
+      "rows": 2
+    },
+    {
+      "id": "runtime",
+      "name": "Runtime",
+      "sub": "GS, IOP e som, controle, logs",
+      "rows": 4
+    },
+    {
+      "id": "fight",
+      "name": "Luta jogável",
+      "sub": "Do menu ao fim da luta",
+      "rows": 3
+    },
+    {
+      "id": "rollback",
+      "name": "Rollback",
+      "sub": "Marco 2 · determinismo",
+      "rows": 2
+    },
+    {
+      "id": "native",
+      "name": "Experiência nativa",
+      "sub": "Marco 3 · launcher e extras",
+      "rows": 6
+    }
+  ],
+  "bands": [
+    {
+      "from": 0,
+      "to": 0,
+      "label": "Fundação",
+      "note": "feita"
+    },
+    {
+      "from": 1,
+      "to": 4,
+      "label": "Marco 1 · motor e luta jogável",
+      "note": "foco atual",
+      "accent": true
+    },
+    {
+      "from": 5,
+      "to": 7,
+      "label": "Marcos 2 e 3",
+      "note": "liberados pelo portão #16"
+    }
+  ],
+  "groups": [
+    {
+      "id": "g-pipe",
+      "lane": "pipe",
+      "col": 0,
+      "row": 0,
+      "rows": 2,
+      "label": "Pipeline inicial",
+      "items": [
+        "2",
+        "3"
+      ]
+    },
+    {
+      "id": "g-chain",
+      "lane": "fight",
+      "col": 2,
+      "row": 0,
+      "rows": 3,
+      "label": "Cadeia da luta",
+      "items": [
+        "12",
+        "13",
+        "14",
+        "15"
+      ]
+    }
+  ],
+  "wayfinder": {
+    "lane": "plan",
+    "col": 0,
+    "row": 0,
+    "rows": 2,
+    "path": "docs/wayfinder/base-to-playable-fight/",
+    "map": "docs/wayfinder/base-to-playable-fight/map.md"
+  },
+  "issues": [
+    {
+      "n": "1",
+      "m": "Spec",
+      "lane": "plan",
+      "col": 1,
+      "row": 0.5,
+      "status": "spec",
+      "kind": "Spec",
+      "uses": "docs",
+      "short": "Spec do port nativo",
+      "pt": "Port nativo de KOF XI: uma luta completa sobre arquitetura pronta para rollback",
+      "en": "Spec: Native PC port of The King of Fighters XI (One Playable Fight with Rollback-Ready Architecture)",
+      "summary": "Spec guarda-chuva do projeto. Destino: build nativo de Windows a partir do disco do próprio jogador, uma luta completa entre dois jogadores locais, sobre três costuras (ingestão do disco, verificação contra o PCSX2 e simulação pronta para rollback). Licença GPL-3.0.",
+      "todo": [
+        "Serve de referência para os tickets; não é uma tarefa para executar."
+      ],
+      "docs": [
+        "GLOSSARY.md"
+      ],
+      "prompt": null
+    },
+    {
+      "n": "2",
+      "m": "Fundação",
+      "group": "g-pipe",
+      "status": "done",
+      "kind": "Ferramenta",
+      "uses": "runtime",
+      "short": "Extrator de ISO",
+      "pt": "Extrator e validador da ISO (Costura 1)",
+      "en": "Task 1: Seam 1 - Implement ISO Extractor and Validator CLI",
+      "summary": "CLI em Python puro que lê a ISO do jogador, confere o SHA-1 do executável SLUS_216.87 e extrai cerca de 1,17 GB, descartando os 1,26 GB de enchimento.",
+      "done": [
+        "Extração e validação com testes automatizados"
+      ],
+      "evidence": [
+        "2438c0e"
+      ]
+    },
+    {
+      "n": "3",
+      "m": "Fundação",
+      "group": "g-pipe",
+      "status": "done",
+      "kind": "Ferramenta",
+      "uses": "runtime",
+      "short": "Símbolos via Ghidra",
+      "pt": "Exportar os símbolos de funções com Ghidra headless",
+      "en": "Task 2: Stage 2 - Export Complete Function Symbols via Headless Ghidra",
+      "summary": "Ghidra sem interface analisa o executável e exporta as funções que o PS2Recomp precisa para traduzir tudo.",
+      "done": [
+        "Símbolos exportados",
+        "Limite do exportador elevado para 0x282000"
+      ],
+      "evidence": [
+        "5cb5e36",
+        "649e73d"
+      ]
+    },
+    {
+      "n": "4",
+      "m": "Marco 1",
+      "lane": "pipe",
+      "col": 1,
+      "row": 0.32,
+      "status": "done",
+      "kind": "Build",
+      "uses": "runtime",
+      "short": "Rebuild limpo do runtime",
+      "pt": "Recompilar o ELF e gerar o runtime nativo, com rebuild limpo reproduzível",
+      "en": "Task 3: Stage 3 - Recompile ELF and Build Native Runtime",
+      "summary": "Um clone novo roda setup.bat e build_runtime.bat com o disco do próprio jogador e produz um ps2EntryRunner.exe funcional. O travamento no boot vinha de sceCdLayerSearchFile (0x00114290) fora de stubs e da função indireta 0x001FC9D8 ausente de entry_points em recomp_fixer.toml.in.",
+      "done": [
+        "setup.bat + build_runtime.bat geram e compilam 25.309 funções com 0 instruções não tratadas",
+        "0x00114290 ligada a sceCdSearchFile em stubs e 0x001FC9D8 exposta em entry_points no template",
+        "Tela inicial, menu principal, seleção de personagens/ordem e luta da Stage 01 confirmados na gravação da #11 (VSync 12.365)"
+      ],
+      "evidence": [
+        "096db2b · perfil do recompilador corrigido (sceCdSearchFile em 0x114290 e entry_001fc9d8)",
+        "5cdfbb4 · resultado do clone novo registrado e setup mais robusto",
+        "4048aa2 · headers gerados instalados para o build do runner",
+        "ce2a640 · mapa de símbolos com o final do código (0x280830)",
+        "92feda9 · setup.bat de um comando a partir de clone novo",
+        "3cf4a66 · rebuild limpo documentado"
+      ],
+      "docs": [
+        "docs/runtime.md"
+      ],
+      "prompt": null
+    },
+    {
+      "n": "7",
+      "m": "Marco 1",
+      "lane": "runtime",
+      "col": 1,
+      "row": 2,
+      "status": "review",
+      "kind": "IOP",
+      "uses": "runtime",
+      "short": "Remendos do IOP",
+      "pt": "Remendos provisórios do IOP: laço de erro do ADX e ritmo do AutoDMA",
+      "en": "Task 6: Interim IOP fixes - stop the ADX error trap and time AutoDMA at playback speed",
+      "summary": "Correções feitas para o runtime antigo (commit c62474b num branch local do PS2Recomp, nunca medidas). Você pediu para verificar se ainda valem no runtime GPU atual, baseado no Fixer, ou se já foram superadas.",
+      "todo": [
+        "Medir no runtime atual se o laço de erro e o custo alto do IOP ainda aparecem",
+        "Fechar como superada ou reescrever os critérios para o runtime atual"
+      ],
+      "docs": [
+        "docs/wayfinder/base-to-playable-fight/research/diagnose-runtime-performance-audio.md"
+      ],
+      "prompt": "/triage #7\n\nQuestion: are the interim IOP fixes still needed on the current Fixer-based GPU runtime, or superseded?\nVerify with measurements (speed_report.py), not assumptions.\nOutput: close as superseded, or rewrite the acceptance for the current runtime as an agent-ready brief.",
+      "note": "A leitura dos critérios pode ser feita em paralelo; as medições rodam o jogo e precisam da trava do runtime."
+    },
+    {
+      "n": "8",
+      "m": "Marco 1",
+      "lane": "runtime",
+      "col": 2,
+      "row": 1,
+      "status": "review",
+      "kind": "Gráfico",
+      "uses": "runtime",
+      "short": "GS por hardware",
+      "pt": "GS por hardware do PCSX2 trazido do PS2Recomp-Fixer",
+      "en": "Task 7: Bring PCSX2's hardware GS from PS2Recomp-Fixer into the fork",
+      "summary": "A issue previa portar só a peça do GS para o fork antigo. O runtime atual já desenha com o GS por hardware do Fixer; falta conferir quais critérios estão de fato cumpridos. Saída na tela, sozinha, não prova todos.",
+      "todo": [
+        "Renderização igual ao PCSX2 na placa NVIDIA",
+        "Separação real entre renderizador e simulação (fora do estado de rollback)",
+        "Guarda do VU1 ativa",
+        "Avisos GPL-3.0 e atribuição de terceiros do que é distribuído"
+      ],
+      "docs": [
+        "docs/agents/gpu-runtime-milestone.md",
+        "docs/agents/release-readiness-review.md"
+      ],
+      "prompt": "/triage #8\n\nQuestion: which of #8's criteria does the current hardware GS already meet?\nCheck: rendering vs PCSX2, renderer/simulation split, VU1 guard, GPL-3.0 notices and third-party attribution.\nContext: docs/agents/gpu-runtime-milestone.md\nOutput: met/unmet list, then an agent-ready brief for the gaps or close.",
+      "note": "A leitura dos critérios pode ser feita em paralelo; as medições rodam o jogo e precisam da trava do runtime."
+    },
+    {
+      "n": "9",
+      "m": "Marco 1",
+      "lane": "runtime",
+      "col": 2,
+      "row": 2,
+      "status": "review",
+      "kind": "Som",
+      "uses": "runtime",
+      "short": "SPU2 e correções do IOP",
+      "pt": "SPU2 do Fixer no ps2xIOP, com as correções de IOP que ele precisa",
+      "en": "Task 8: Bring the PS2Recomp-Fixer SPU2 into ps2xIOP with the IOP fixes it needs",
+      "summary": "O runtime atual já tem SPU2 e o áudio avançou: você aceitou o resultado da #15. Isso não prova cada critério técnico desta issue.",
+      "todo": [
+        "Zero falhas de saída do CRI ADX no speed_report.py",
+        "Música, vozes e efeitos audíveis numa partida interativa",
+        "Medir a fatia do IOP na thread do jogo"
+      ],
+      "docs": [
+        "docs/agents/audio-pipeline-handoff.md",
+        "docs/agents/runtime-av-handoff.md"
+      ],
+      "prompt": "/triage #9\n\nQuestion: which SPU2/IOP criteria does the current runtime still miss?\nCheck: 0 CRI ADX output failures, music + voices + SFX audible, IOP share of the game thread measured.\nNote: owner acceptance of #15 is not proof of these criteria.\nContext: docs/agents/audio-pipeline-handoff.md\nOutput: met/unmet list, then a brief for the gaps or close.",
+      "note": "A leitura dos critérios pode ser feita em paralelo; as medições rodam o jogo e precisam da trava do runtime."
+    },
+    {
+      "n": "10",
+      "m": "Marco 1",
+      "lane": "runtime",
+      "col": 2,
+      "row": 3,
+      "status": "ready",
+      "kind": "Funcionalidade",
+      "uses": "runtime",
+      "short": "Controle por quadro",
+      "pt": "Controle nativo lido uma vez por quadro, sem os módulos de controle e memory card no IOP",
+      "en": "Task 9: Native controller read once per frame, and stop loading pad and memory card IRX modules",
+      "summary": "Um retrato dos dois controles por quadro, devolvido a toda leitura que o jogo fizer naquele quadro: é a entrada única que o rollback precisa. Em 26/11 você acrescentou configurar um joystick físico e completar uma luta até a tela de resultado com ele.",
+      "todo": [
+        "P1 e P2 movem lutadores separados",
+        "Um joystick físico completa uma luta até a tela de resultado",
+        "IOP sem SIO2MAN, PADMAN, MCMAN e MCSERV; saves continuam em mc0/",
+        "run_replay.bat continua dirigindo o jogo"
+      ],
+      "docs": [
+        "docs/adr/0002-iop-rollback-and-subsystems.md"
+      ],
+      "prompt": "/implement #10\n\nGoal: one controller snapshot per frame for both ports; stop loading SIO2MAN, PADMAN, MCMAN, MCSERV.\nDone when: P1 and P2 move independently; a physical joystick completes a fight to the result screen; saves still work from mc0/; run_replay.bat still drives the game.\nCoordinate: #6 (single input entry point), #22 (launcher)."
+    },
+    {
+      "n": "11",
+      "m": "Marco 1",
+      "lane": "runtime",
+      "col": 2,
+      "row": 0,
+      "status": "done",
+      "kind": "Correção",
+      "uses": "runtime",
+      "short": "vfprintf + build de jogo",
+      "pt": "O jogo formata os próprios textos (vfprintf) e ganha uma configuração de build para jogar",
+      "en": "Task 10: Let the game format its own strings (vfprintf stub) and add a play build configuration",
+      "summary": "O stub de vfprintf do host recusava os arquivos temporários do jogo e gerava milhares de erros por partida. O commit 05ad45b liga o vsprintf do jogo ao manipulador do host e gravou um replay novo no build atual.",
+      "done": [
+        "Rodar 30 s sem nenhuma linha \"vfprintf error\" e conferir os textos na tela",
+        "Criar a configuração de jogo com os logs desligados (mantendo a de diagnóstico)",
+        "Registrar o speed_report.py dessa configuração"
+      ],
+      "evidence": [
+        "05ad45b · vsprintf ligado ao host, replay novo gravado",
+        "Build play compilada em ps2recomp-play com logs desligados, 35 s de replay com 0 erros de vfprintf e speed_report.py registrado"
+      ],
+      "docs": [
+        "docs/wayfinder/base-to-playable-fight/research/diagnose-runtime-performance-audio.md"
+      ]
+    },
+    {
+      "n": "12",
+      "m": "Marco 1",
+      "group": "g-chain",
+      "status": "done",
+      "kind": "Correção",
+      "uses": "runtime",
+      "short": "Tela pós ARCADE PLAY",
+      "pt": "Tela de entrada do primeiro modo (ficava preta depois de ARCADE PLAY)",
+      "en": "Render the first-mode entry screen (black after ARCADE PLAY) in the GPU build",
+      "summary": "A tela de seleção depois de ARCADE PLAY ficava preta. Corrigida junto com as camadas giratórias do menu.",
+      "done": [
+        "Tela de seleção visível; marco MODE_VISIBLE na sonda"
+      ],
+      "evidence": [
+        "cae5b10"
+      ],
+      "docs": [
+        "docs/agents/menu-input-loop.md"
+      ]
+    },
+    {
+      "n": "13",
+      "m": "Marco 1",
+      "group": "g-chain",
+      "status": "done",
+      "kind": "Fluxo",
+      "uses": "runtime",
+      "short": "Trio e pré-carga",
+      "pt": "Escolher o trio, confirmar a ordem e pré-carregar a luta",
+      "en": "Select a trio, confirm the order and preload a fight in the GPU build",
+      "summary": "A sonda de teclado em circuito fechado escolhe o trio, confirma a ordem e chega à luta carregada.",
+      "done": [
+        "Marcos TRIO_SELECTED, ORDER_CONFIRMED e FIGHT_PRELOADED"
+      ],
+      "docs": [
+        "docs/agents/menu-input-loop.md"
+      ]
+    },
+    {
+      "n": "14",
+      "m": "Marco 1",
+      "group": "g-chain",
+      "status": "done",
+      "kind": "Correção",
+      "uses": "runtime",
+      "short": "Cenário e abertura",
+      "pt": "Cenário da luta e fundo do vídeo de abertura",
+      "en": "Render the fight stage and the opening movie background in the GPU build",
+      "summary": "Fechada por aceitação sua, não por prova de cada critério histórico. O portão #16 precisa dizer o que de fato testa aqui.",
+      "done": [
+        "Aceita pelo dono"
+      ],
+      "docs": [
+        "docs/agents/runtime-av-handoff.md"
+      ]
+    },
+    {
+      "n": "15",
+      "m": "Marco 1",
+      "group": "g-chain",
+      "status": "done",
+      "kind": "Correção",
+      "uses": "runtime",
+      "short": "Música e efeitos",
+      "pt": "Música contínua e efeitos limpos no build GPU",
+      "en": "Deliver continuous BGM and clean SFX in the GPU build",
+      "summary": "Fechada por aceitação sua do resultado de áudio. Os critérios técnicos do SPU2 continuam na #9.",
+      "done": [
+        "Aceita pelo dono"
+      ],
+      "docs": [
+        "docs/agents/audio-pipeline-handoff.md"
+      ]
+    },
+    {
+      "n": "16",
+      "m": "Marco 1",
+      "lane": "fight",
+      "col": 3,
+      "row": 0.78,
+      "status": "ready",
+      "kind": "Portão",
+      "uses": "runtime",
+      "gate": true,
+      "short": "Portão ponta a ponta",
+      "pt": "Portão de ponta a ponta: fluxo jogável com imagem, som e desempenho",
+      "en": "Gate the end-to-end playable loop up to fight preload with visuals and audio",
+      "summary": "Um único comando roda o fluxo jogável e dá um veredito verde ou vermelho. É o portão que libera os Marcos 2 e 3. Você pediu para reconciliar o que ele de fato testa, já que #14 e #15 foram fechadas por aceitação.",
+      "todo": [
+        "Reconciliar o portão com a sua decisão de 26/11",
+        "Um comando, um veredito: marcos de fluxo, imagem, métrica de áudio e desempenho",
+        "Documentar o que o portão realmente testa"
+      ],
+      "docs": [
+        "docs/agents/menu-input-loop.md",
+        "docs/agents/runtime-av-handoff.md"
+      ],
+      "prompt": "/implement #16\n\nGoal: one command, one green/red verdict for the playable loop: flow, visuals, audio, performance.\nFirst: reconcile the gate with the owner update of 2026-11-26 (#14/#15 closed by acceptance) and report what it truly tests.\nContext: docs/agents/menu-input-loop.md\nDone when: the gate runs locally on my disc and the green run is logged."
+    },
+    {
+      "n": "17",
+      "m": "Marco 1",
+      "lane": "fight",
+      "col": 4,
+      "row": 0.78,
+      "status": "done",
+      "kind": "Fluxo",
+      "uses": "runtime",
+      "short": "Luta com teclado",
+      "pt": "Completar uma luta com teclado e fechar o portão de release",
+      "en": "Complete a fight with keyboard input and close the release gate",
+      "summary": "Fechada por aceitação sua. A luta completa com joystick físico ficou na #10.",
+      "done": [
+        "Aceita pelo dono"
+      ],
+      "docs": [
+        "docs/agents/menu-input-loop.md"
+      ]
+    },
+    {
+      "n": "18",
+      "m": "Marco 1",
+      "lane": "fight",
+      "col": 1,
+      "row": 0.78,
+      "status": "active",
+      "kind": "Correção",
+      "uses": "runtime",
+      "short": "Fundo 3D do menu",
+      "pt": "Elementos 3D do fundo do menu iguais ao console",
+      "en": "Restore the main menu's 3D background elements to console parity",
+      "summary": "O fundo 3D do menu voltou (cae5b10) e você validou o anel de texto do emblema (d0f56bb). Resta comparar a fase da paleta, azul/ciano contra verde/lima, no mesmo instante que o PCSX2.",
+      "todo": [
+        "Comparar a paleta no mesmo instante com o Emulador de Referência",
+        "Se a ordem anel/emblema voltar a parecer errada, começar pela nota de profundidade (Z) da última atualização"
+      ],
+      "evidence": [
+        "2d655ad · endereços de DMA do scratchpad",
+        "cae5b10 · camadas giratórias restauradas",
+        "d0f56bb · validação do anel pelo dono"
+      ],
+      "docs": [
+        "docs/wayfinder/base-to-playable-fight/research/rotating-layer-root-cause.md",
+        "docs/wayfinder/base-to-playable-fight/research/menu-background-parity.md"
+      ],
+      "prompt": "/diagnosing-bugs #18\n\nBug: main-menu palette phase (blue/cyan vs green/lime) may differ from PCSX2.\nStart from: research/rotating-layer-root-cause.md and the Z note in the last issue comment.\nLoop first: same-moment capture vs the Reference Emulator before any fix. Captures stay in private/."
+    },
+    {
+      "n": "5",
+      "m": "Marco 2",
+      "lane": "rollback",
+      "col": 5,
+      "row": 1,
+      "status": "review",
+      "kind": "Verificação",
+      "uses": "docs",
+      "short": "Oráculo vs PCSX2",
+      "pt": "Oráculo de verificação: comparar o runtime atual com o PCSX2",
+      "en": "Task 4: Seam 2 - Verification Oracle Test Harness with Replay Fidelity",
+      "summary": "O resultado de 21/11 (d4b3eaf) é anterior ao runtime GPU e não prova paridade. Reaberta em 26/11 para comparar o runtime atual com o Emulador de Referência por hash de estado ou quadro a quadro.",
+      "todo": [
+        "Definir um método de comparação concreto para o runtime atual",
+        "Produzir evidência por hash de estado ou quadro a quadro"
+      ],
+      "evidence": [
+        "d4b3eaf · resultado antigo, só histórico"
+      ],
+      "docs": [
+        "docs/agents/gpu-runtime-milestone.md"
+      ],
+      "prompt": "/triage #5\n\nQuestion: what does the current GPU runtime need to match PCSX2 by state hash or frame-exact comparison?\nNote: the d4b3eaf result predates the GPU runtime and is not evidence.\nOutput: an agent-ready brief with a concrete comparison method; then /implement."
+    },
+    {
+      "n": "6",
+      "m": "Marco 2",
+      "lane": "rollback",
+      "col": 5,
+      "row": 0,
+      "status": "ready",
+      "kind": "Motor",
+      "uses": "docs",
+      "short": "Motor de rollback",
+      "pt": "Motor de rollback e suíte synctest",
+      "en": "Task 5: Seam 3 - Rollback Netplay Engine and Synctest Suite",
+      "summary": "Salvar, restaurar e ressimular o estado durante uma luta, com mais de 1.000 quadros sem divergência inexplicada, sem duplicar som nem gravações de memory card. É grande: vale quebrar em tickets antes de implementar.",
+      "todo": [
+        "Fronteira de quadro repetível e um retrato de entrada por jogador por quadro (com a #10)",
+        "Levantar todo o estado necessário; a ADR-0004 é hipótese, não garantia",
+        "Synctest de 1.000+ quadros em várias profundidades",
+        "Sem efeitos colaterais duplicados na ressimulação",
+        "Desbloqueios sobrevivem ao restaurar (com a #27)"
+      ],
+      "docs": [
+        "docs/adr/0004-rollback-state-memory-regions.md",
+        "docs/adr/0001-gs-rendering-outside-simulation.md",
+        "docs/adr/0002-iop-rollback-and-subsystems.md"
+      ],
+      "prompt": "/to-tickets #6\n\nSplit the rollback gate into tracer-bullet tickets with blocking edges.\nInputs: #6 acceptance, ADR-0004 (state boundary is a hypothesis), ADR-0001, ADR-0002.\nExisting children: #29 (cost), #30 (determinism). Do not duplicate them."
+    },
+    {
+      "n": "29",
+      "m": "Marco 2",
+      "lane": "rollback",
+      "col": 6,
+      "row": 0,
+      "status": "ready",
+      "kind": "Medição",
+      "uses": "runtime",
+      "short": "Custo do rollback",
+      "pt": "Medir o custo do rollback durante a luta",
+      "en": "Measure rollback cost during a fight",
+      "summary": "Pode começar pela linha de base (desenho do benchmark e tempo da simulação normal). Os números completos de salvar, restaurar e ressimular dependem da #6.",
+      "todo": [
+        "Medir snapshot, restauração e ressimulação separados e de ponta a ponta, inclusive 8 quadros",
+        "Mediana e pior caso contra 16,67 ms por quadro exibido",
+        "Conferir que o rollback medido dá o mesmo estado da linha de base"
+      ],
+      "prompt": "/implement #29\n\nScope now: baseline only: benchmark design and normal-simulation timing during a fight.\nDo not report save/restore numbers until #6 works.\nBudget: 16.67 ms per displayed frame for everything, not just rollback."
+    },
+    {
+      "n": "30",
+      "m": "Marco 2",
+      "lane": "rollback",
+      "col": 6,
+      "row": 1,
+      "status": "ready",
+      "kind": "Verificação",
+      "uses": "runtime",
+      "short": "Determinismo",
+      "pt": "Validar o determinismo da luta entre execuções e máquinas",
+      "en": "Validate fight determinism across runs and machines",
+      "summary": "Rodar o mesmo cenário de luta várias vezes, em uma e em duas máquinas, e apontar a primeira divergência. Complementa o synctest da #6.",
+      "todo": [
+        "Execuções repetidas na mesma máquina",
+        "Divergência proposital para provar que a comparação detecta",
+        "Segunda máquina: reportar como \"não rodado\" até rodar"
+      ],
+      "prompt": "/implement #30\n\nScope now: repeated runs on one machine plus a deliberate divergence to prove detection.\nSecond machine: report as \"not run\" until it is.\nReuse #6's state boundary as it lands."
+    },
+    {
+      "n": "19",
+      "m": "Marco 3",
+      "lane": "native",
+      "col": 5,
+      "row": 0,
+      "status": "spec",
+      "kind": "Spec",
+      "uses": "docs",
+      "short": "Spec do launcher",
+      "pt": "Spec: launcher nativo, apresentação inicial e personalização",
+      "en": "Spec: Native launcher, startup presentation and customization",
+      "summary": "Spec-mãe do Marco 3. O desenho exato do launcher e o escopo do Color Edit continuam em aberto.",
+      "todo": [
+        "Decidir o desenho do launcher: forma, onde guardar as configurações, como as opções chegam ao runtime"
+      ],
+      "docs": [
+        "docs/agents/native-experience-spec-draft.md",
+        "docs/agents/native-launcher-and-boot.md",
+        "docs/agents/release-readiness-review.md"
+      ],
+      "prompt": "/grill-with-docs #19\n\nSettle the open launcher design: shape, settings storage, how options reach the runtime.\nUse GLOSSARY.md vocabulary; record hard-to-reverse choices as ADRs.\nPresent each option with causes and consequences in plain Portuguese; ask with the interactive question tool.",
+      "interactive": true
+    },
+    {
+      "n": "20",
+      "m": "Marco 3",
+      "lane": "native",
+      "col": 5,
+      "row": 1,
+      "status": "ready",
+      "kind": "Correção",
+      "uses": "runtime",
+      "short": "Logos SNK/ADK",
+      "pt": "Restaurar os logos SNK e ADK da abertura",
+      "en": "Restore the SNK and ADK startup logos",
+      "summary": "Você relatou os logos distorcidos e desenhados baixo demais.",
+      "todo": [
+        "Comparar a janela nativa com o Emulador de Referência nas duas telas",
+        "Corrigir as diferenças confirmadas sem distribuir capturas"
+      ],
+      "prompt": "/diagnosing-bugs #20\n\nBug: SNK and ADK startup logos are distorted and drawn too low.\nLoop first: native window vs the Reference Emulator on the same frame.\nCaptures stay in private/."
+    },
+    {
+      "n": "21",
+      "m": "Marco 3",
+      "lane": "native",
+      "col": 5,
+      "row": 2,
+      "status": "ready",
+      "kind": "Funcionalidade",
+      "uses": "runtime",
+      "short": "Transição pré-luta",
+      "pt": "Transição antes da luta com o mesmo tempo e opção de pular",
+      "en": "Match and allow skipping the pre-fight transition",
+      "summary": "A transição depois da escolha da ordem deve durar o mesmo que na referência e poder ser pulada com um botão.",
+      "todo": [
+        "Medir contra o Emulador de Referência",
+        "Os dois caminhos (automático e pular) chegam à luta",
+        "Portão #16 continua verde"
+      ],
+      "prompt": "/implement #21\n\nGoal: pre-fight transition matches reference timing and can be skipped with a button.\nDone when: auto and skip paths both reach the fight reliably; the #16 gate stays green."
+    },
+    {
+      "n": "22",
+      "m": "Marco 3",
+      "lane": "native",
+      "col": 5,
+      "row": 3,
+      "status": "ready",
+      "kind": "Funcionalidade",
+      "uses": "launcher",
+      "short": "Launcher + teclado",
+      "pt": "Launcher com controles de teclado salvos",
+      "en": "Launch the native game with persistent keyboard settings",
+      "summary": "O jogador abre o launcher, configura o teclado, salva e inicia o jogo com essas teclas. É a base das outras opções do launcher.",
+      "todo": [
+        "Configurações sobrevivem a reinícios e valem na partida pelo caminho de entrada existente",
+        "Runtime ausente ou configuração inválida aparecem com mensagem clara"
+      ],
+      "prompt": "/implement #22\n\nGoal: a launcher where the player sets keyboard controls, saves them and starts the game.\nDone when: settings persist across restarts and reach gameplay through the existing input path; bad settings are reported clearly.\nCheck #19's launcher decisions first.",
+      "after": [
+        "19"
+      ],
+      "note": "Pode começar a interface já, mas é melhor depois das decisões da #19."
+    },
+    {
+      "n": "23",
+      "m": "Marco 3",
+      "lane": "native",
+      "col": 5,
+      "row": 5,
+      "status": "ready",
+      "kind": "Investigação",
+      "uses": "docs",
+      "short": "Pesquisa Color Edit",
+      "pt": "Investigar o Color Edit e a personalização externa",
+      "en": "Investigate Color Edit and external customization",
+      "summary": "Descobrir como uma edição de cor é criada, salva, escolhida e mostrada, e onde daria para importar personalizações com segurança.",
+      "todo": [
+        "Demonstrar uma edição controlada com cópias privadas: salvar, reiniciar, selecionar, lutar",
+        "Documentar limites, formatos candidatos e efeitos no rollback"
+      ],
+      "prompt": "/research #23\n\nQuestion: how is a Color Edit created, saved, selected and shown in the PS2 Release?\nThen: demonstrate one controlled edit on private copies across save/restart, character select and a fight.\nOutput: a research note with limits, candidate formats and rollback trade-offs. No game data.",
+      "note": "A leitura e a pesquisa rodam em paralelo; a demonstração no jogo precisa da trava do runtime."
+    },
+    {
+      "n": "24",
+      "m": "Marco 3",
+      "lane": "native",
+      "col": 6,
+      "row": 5,
+      "status": "blocked",
+      "kind": "Funcionalidade",
+      "uses": "launcher",
+      "short": "Importar personalização",
+      "pt": "Importar uma personalização externa verificada",
+      "en": "Import a verified external character customization",
+      "summary": "O jogador importa uma personalização suportada e a vê no personagem certo, na seleção e na luta.",
+      "todo": [
+        "Documentar o formato suportado e a persistência após reiniciar",
+        "Rejeitar arquivos ruins sem corromper saves; checar efeito no rollback"
+      ],
+      "prompt": "/implement #24\n\nAfter #23 closes.\nGoal: import one verified external customization; visible in character select and a fight.\nDone when: format documented, persists after restart, malformed files rejected without corrupting saves; rollback impact checked."
+    },
+    {
+      "n": "25",
+      "m": "Marco 3",
+      "lane": "native",
+      "col": 6,
+      "row": 3,
+      "status": "blocked",
+      "kind": "Funcionalidade",
+      "uses": "runtime",
+      "short": "Margens em degradê",
+      "pt": "Degradê suave nas margens widescreen",
+      "en": "Fill widescreen margins with a soft gradient",
+      "summary": "Opção para ligar ou desligar um degradê suave em volta da imagem 4:3, sem distorcer o jogo.",
+      "todo": [
+        "Verificar várias resoluções widescreen e 4:3, sem esticar nem cobrir o jogo",
+        "A opção persiste"
+      ],
+      "prompt": "/implement #25\n\nAfter #22 closes.\nGoal: launcher toggle for a soft gradient around the undistorted 4:3 image.\nDone when: several widescreen sizes and 4:3 verified with no stretching; the setting persists."
+    },
+    {
+      "n": "26",
+      "m": "Marco 3",
+      "lane": "native",
+      "col": 6,
+      "row": 2,
+      "status": "blocked",
+      "kind": "Funcionalidade",
+      "uses": "runtime",
+      "short": "Pular aviso do MC",
+      "pt": "Pular o aviso do memory card ao carregar saves",
+      "en": "Skip the memory-card notice while loading saves",
+      "summary": "Opção (ligada por padrão) para pular o aviso do memory card, mantendo o progresso salvo.",
+      "todo": [
+        "Ligado/desligado persiste; desligado mostra o aviso original",
+        "Saves existentes, ausentes e inválidos se comportam bem, sem perder progresso"
+      ],
+      "prompt": "/implement #26\n\nAfter #22 closes.\nGoal: skip the memory-card notice (default on) while saves still load.\nDone when: on/off persists; off shows the original notice; existing, absent and invalid saves behave, no progress lost."
+    },
+    {
+      "n": "27",
+      "m": "Marco 3",
+      "lane": "native",
+      "col": 6,
+      "row": 4,
+      "status": "blocked",
+      "kind": "Funcionalidade",
+      "uses": "runtime",
+      "short": "Cheat desbloquear tudo",
+      "pt": "Ativar o cheat de desbloquear tudo pelo launcher",
+      "en": "Select the unlock-all cheat from the launcher",
+      "summary": "Ligar ou desligar o desbloqueio de todos os lutadores, sem estragar a progressão normal e sem quebrar o rollback.",
+      "todo": [
+        "Verificar ligado e desligado; progressão normal preservada",
+        "Estado compatível com o rollback (ADR-0004)"
+      ],
+      "prompt": "/implement #27\n\nAfter #22 closes.\nGoal: launcher toggle for unlock-all, with locked fighters selectable.\nDone when: on/off verified, normal progression preserved, state safe under rollback (see #6, ADR-0004)."
+    },
+    {
+      "n": "28",
+      "m": "Marco 3",
+      "lane": "native",
+      "col": 7,
+      "row": 3,
+      "status": "blocked",
+      "kind": "Funcionalidade",
+      "uses": "runtime",
+      "short": "Arte nas margens",
+      "pt": "Arte da galeria do próprio disco nas margens widescreen",
+      "en": "Use local gallery art in widescreen margins",
+      "summary": "Usar a arte da galeria extraída do disco do jogador no lugar do degradê.",
+      "todo": [
+        "Extrair e carregar localmente; nada dos jogos no git nem no produto",
+        "Sem arte: fallback claro; imagem continua 4:3"
+      ],
+      "prompt": "/implement #28\n\nAfter #25 closes.\nGoal: gallery art from the player's own disc in the widescreen margins.\nDone when: extracted and loaded locally; clear fallback when missing; the game image stays 4:3."
+    }
+  ],
+  "edges": [
+    {
+      "from": "2",
+      "to": "3",
+      "type": "block",
+      "label": "extração antes da análise"
+    },
+    {
+      "from": "3",
+      "to": "4",
+      "type": "block",
+      "label": "símbolos alimentam a recompilação"
+    },
+    {
+      "from": "18",
+      "to": "12",
+      "type": "block",
+      "label": "cadeia original da luta"
+    },
+    {
+      "from": "12",
+      "to": "13",
+      "type": "block",
+      "label": "cadeia da luta"
+    },
+    {
+      "from": "13",
+      "to": "14",
+      "type": "block",
+      "label": "cadeia da luta"
+    },
+    {
+      "from": "14",
+      "to": "15",
+      "type": "block",
+      "label": "cadeia da luta"
+    },
+    {
+      "from": "15",
+      "to": "16",
+      "type": "block",
+      "label": "cadeia da luta"
+    },
+    {
+      "from": "16",
+      "to": "17",
+      "type": "block",
+      "label": "a #17 estende o portão"
+    },
+    {
+      "from": "22",
+      "to": "25",
+      "type": "block",
+      "label": "precisa do launcher com configurações salvas"
+    },
+    {
+      "from": "22",
+      "to": "26",
+      "type": "block",
+      "label": "precisa do launcher com configurações salvas"
+    },
+    {
+      "from": "22",
+      "to": "27",
+      "type": "block",
+      "label": "precisa do launcher com configurações salvas"
+    },
+    {
+      "from": "25",
+      "to": "28",
+      "type": "block",
+      "label": "substitui o degradê inicial"
+    },
+    {
+      "from": "23",
+      "to": "24",
+      "type": "block",
+      "label": "formato só depois da investigação"
+    },
+    {
+      "from": "6",
+      "to": "29",
+      "type": "soft",
+      "label": "números completos de salvar e restaurar dependem da #6"
+    },
+    {
+      "from": "6",
+      "to": "30",
+      "type": "soft",
+      "label": "reusa a fronteira de estado da #6"
+    },
+    {
+      "from": "4",
+      "to": "11",
+      "type": "soft",
+      "label": "evidência da #11 veio do build da #4"
+    },
+    {
+      "from": "7",
+      "to": "9",
+      "type": "soft",
+      "label": "ritmo do AutoDMA substituído pela #9"
+    },
+    {
+      "from": "11",
+      "to": "16",
+      "type": "soft",
+      "label": "portão mede desempenho no build de jogo"
+    },
+    {
+      "from": "8",
+      "to": "16",
+      "type": "soft",
+      "label": "imagem do portão depende do GS"
+    },
+    {
+      "from": "9",
+      "to": "16",
+      "type": "soft",
+      "label": "métrica de áudio do portão"
+    },
+    {
+      "from": "10",
+      "to": "16",
+      "type": "soft",
+      "label": "luta completa com joystick físico"
+    },
+    {
+      "from": "21",
+      "to": "16",
+      "type": "soft",
+      "label": "preservar o portão integrado"
+    },
+    {
+      "from": "10",
+      "to": "6",
+      "type": "soft",
+      "label": "entrada única por quadro"
+    },
+    {
+      "from": "10",
+      "to": "22",
+      "type": "soft",
+      "label": "integração com o launcher"
+    },
+    {
+      "from": "27",
+      "to": "6",
+      "type": "soft",
+      "label": "desbloqueios sobrevivem ao rollback"
+    },
+    {
+      "from": "5",
+      "to": "6",
+      "type": "soft",
+      "label": "comparação com a referência complementa o synctest"
+    },
+    {
+      "from": "1",
+      "to": "19",
+      "type": "parent",
+      "label": "spec do projeto"
+    },
+    {
+      "from": "19",
+      "to": "20",
+      "type": "parent",
+      "label": "spec-mãe"
+    },
+    {
+      "from": "19",
+      "to": "21",
+      "type": "parent",
+      "label": "spec-mãe"
+    },
+    {
+      "from": "19",
+      "to": "22",
+      "type": "parent",
+      "label": "spec-mãe"
+    },
+    {
+      "from": "19",
+      "to": "23",
+      "type": "parent",
+      "label": "spec-mãe"
+    },
+    {
+      "from": "19",
+      "to": "24",
+      "type": "parent",
+      "label": "spec-mãe"
+    },
+    {
+      "from": "19",
+      "to": "25",
+      "type": "parent",
+      "label": "spec-mãe"
+    },
+    {
+      "from": "19",
+      "to": "26",
+      "type": "parent",
+      "label": "spec-mãe"
+    },
+    {
+      "from": "19",
+      "to": "27",
+      "type": "parent",
+      "label": "spec-mãe"
+    },
+    {
+      "from": "19",
+      "to": "28",
+      "type": "parent",
+      "label": "spec-mãe"
+    }
+  ],
+  "decisions": [
+    {
+      "n": "01",
+      "file": "01-compare-base-versions.md",
+      "t": "Comparar PS2 e Dreamcast como base",
+      "g": "O PS2 tem mais conteúdo (chefes, 7 lutadores do NGBC, modos e cenários extras), mas muito mais hardware a reconstruir; o arcade é mais simples e tem rollback provado no Flycast.",
+      "issues": [
+        "1"
+      ]
+    },
+    {
+      "n": "02",
+      "file": "02-graphics-audio-options.md",
+      "t": "Opções de gráfico e som, e licenças",
+      "g": "O PS2 exige GS, microprogramas VU1 e IOP/SPU2; as peças reutilizáveis mais maduras são GPL.",
+      "issues": [
+        "8",
+        "9"
+      ]
+    },
+    {
+      "n": "03",
+      "file": "03-rollback-on-static-recomp.md",
+      "t": "Rollback em recompilação estática",
+      "g": "Precisa salvar, carregar, avançar e determinismo; retrato num ponto fixo do quadro copiando só páginas alteradas; 12 requisitos de arquitetura.",
+      "issues": [
+        "6"
+      ]
+    },
+    {
+      "n": "04",
+      "file": "04-identify-disc-dumps.md",
+      "t": "Identificar os dumps",
+      "g": "PS2 é SLUS-21687 v1.00 (o executável bate com o Redump); o cartucho bate com o MAME kofxi; o Dreamcast é a conversão de 2020.",
+      "issues": [
+        "2"
+      ]
+    },
+    {
+      "n": "05",
+      "file": "05-choose-base-version.md",
+      "t": "Escolher a versão base",
+      "g": "PS2 americano SLUS-21687 v1.00, pelo conteúdo e pelos lutadores do NGBC no próprio motor.",
+      "issues": [
+        "1"
+      ]
+    },
+    {
+      "n": "06",
+      "file": "06-gpl-relicense.md",
+      "t": "Relicenciar para GPL",
+      "g": "GPL-3.0, exigida pelo fork do PS2Recomp e para reutilizar GS, SPU2 e IOP.",
+      "issues": [
+        "1"
+      ]
+    },
+    {
+      "n": "07",
+      "file": "07-verification-oracle.md",
+      "t": "Oráculo de verificação",
+      "g": "PCSX2 é o Emulador de Referência; memória do jogo e comandos do GS comparados automaticamente.",
+      "issues": [
+        "5"
+      ]
+    },
+    {
+      "n": "08",
+      "file": "08-inspect-code-structure.md",
+      "t": "Estrutura do código",
+      "g": "Sem símbolos em nenhuma versão; o PS2 é um ELF CodeWarrior de 2 MB, sem overlays.",
+      "issues": [
+        "3"
+      ]
+    },
+    {
+      "n": "09",
+      "file": "09-carry-content-across-releases.md",
+      "t": "Levar conteúdo entre versões",
+      "g": "O conteúdo só flui num sentido: o PS2 já tem todo o conteúdo do arcade.",
+      "issues": [
+        "1"
+      ]
+    },
+    {
+      "n": "10",
+      "file": "10-hands-on-comparison.md",
+      "t": "Comparação prática nos emuladores",
+      "g": "Preferência pelo PS2 (controles mais responsivos); critérios decisivos: desempenho com os lutadores do NGBC e rollback.",
+      "issues": [
+        "1"
+      ]
+    },
+    {
+      "n": "11",
+      "file": "11-redump-verified-ps2.md",
+      "t": "Imagem PS2 verificada no Redump",
+      "g": "Desnecessária: as diferenças ficam só no enchimento morto; executável e DATA batem byte a byte.",
+      "issues": [
+        "2"
+      ]
+    },
+    {
+      "n": "12",
+      "file": "12-ps2-big-dat-files.md",
+      "t": "Os dois DAT grandes",
+      "g": "KOF_0000.DAT e KOF_0001.DAT são enchimento de mastering; podem ser descartados.",
+      "issues": [
+        "2"
+      ]
+    },
+    {
+      "n": "13",
+      "file": "13-try-ps2recomp.md",
+      "t": "Testar o PS2Recomp",
+      "g": "Acha 3.458 de cerca de 5.000 funções sozinho; as instruções não tratadas eram dados lidos como código.",
+      "issues": [
+        "3",
+        "4"
+      ]
+    },
+    {
+      "n": "14",
+      "file": "14-measure-vu1-gs-usage.md",
+      "t": "Uso de VU1 e GS",
+      "g": "Nenhum microprograma VU1; todo desenho chega ao GS por PATH3, com poucos recursos.",
+      "issues": [
+        "8"
+      ]
+    },
+    {
+      "n": "15",
+      "file": "15-decide-recompiler.md",
+      "t": "Decidir o recompilador",
+      "g": "Fork do ran-j/PS2Recomp; tradução 100%; Ghidra headless resolve a descoberta de funções.",
+      "issues": [
+        "3",
+        "4"
+      ]
+    },
+    {
+      "n": "16",
+      "file": "16-gs-vu1-approach.md",
+      "t": "Como reproduzir GS e VU1",
+      "g": "GS por hardware do PCSX2 (pcsx2gs.dll) trazido do PS2Recomp-Fixer, em thread própria, fora do rollback.",
+      "issues": [
+        "8"
+      ]
+    },
+    {
+      "n": "17",
+      "file": "17-iop-approach.md",
+      "t": "Como reproduzir o IOP",
+      "g": "SPU2 do Fixer e correções de IOP; módulos de som originais; controle nativo uma vez por quadro; memory card em pastas.",
+      "issues": [
+        "7",
+        "9",
+        "10"
+      ]
+    },
+    {
+      "n": "18",
+      "file": "18-read-user-disc.md",
+      "t": "Como ler o disco do usuário",
+      "g": "Extrair cerca de 1,17 GB uma vez, verificar o SHA-1 do executável e descartar os DAT de enchimento.",
+      "issues": [
+        "2"
+      ]
+    },
+    {
+      "n": "19",
+      "file": "19-prototype-reference-capture.md",
+      "t": "Protótipo de captura de referência",
+      "g": "Replay determinístico no PCSX2 2.8.2 em 11.782 quadros, com pontos de controle exatos.",
+      "issues": [
+        "5"
+      ]
+    },
+    {
+      "n": "20",
+      "file": "20-audio-comparison.md",
+      "t": "Comparar áudio com a referência",
+      "g": "Hash exato de amostras é inviável; estratégia em camadas com log de comandos do IOP/SPU2.",
+      "issues": [
+        "9"
+      ]
+    },
+    {
+      "n": "21",
+      "file": "21-game-state-regions.md",
+      "t": "Regiões de memória do estado",
+      "g": "EE RAM do jogo, scratchpad e registradores de CPU/VU0; SPU2 RAM e VRAM ficam fora; desbloqueios vivem na EE RAM.",
+      "issues": [
+        "6",
+        "27"
+      ]
+    }
+  ],
+  "adrs": [
+    {
+      "id": "0001",
+      "t": "Renderização do GS fora do estado da simulação",
+      "file": "docs/adr/0001-gs-rendering-outside-simulation.md",
+      "issues": [
+        "8",
+        "6"
+      ]
+    },
+    {
+      "id": "0002",
+      "t": "Contrato do IOP no rollback: áudio adiante, controle nativo, disco em cache",
+      "file": "docs/adr/0002-iop-rollback-and-subsystems.md",
+      "issues": [
+        "7",
+        "9",
+        "10",
+        "6"
+      ]
+    },
+    {
+      "id": "0003",
+      "t": "Extração única do disco e hash do executável",
+      "file": "docs/adr/0003-disc-extraction-and-verification.md",
+      "issues": [
+        "2"
+      ]
+    },
+    {
+      "id": "0004",
+      "t": "Fronteiras do estado de rollback e desbloqueios",
+      "file": "docs/adr/0004-rollback-state-memory-regions.md",
+      "issues": [
+        "6",
+        "27",
+        "29",
+        "30"
+      ]
+    },
+    {
+      "id": "0005",
+      "t": "Recomendar o próximo passo ao concluir uma tarefa",
+      "file": "docs/adr/0005-recommend-next-step.md",
+      "issues": []
+    },
+    {
+      "id": "0006",
+      "t": "Atualizar o painel do roadmap antes de todo commit",
+      "file": "docs/adr/0006-update-roadmap-before-commit.md",
+      "issues": []
+    }
+  ]
+}
+</script>
+</head>
+<body>
+
+<header class="top">
+  <div class="title">
+    <h1>KOF XI Recomp · Roadmap</h1>
+    <p>Port nativo por recompilação estática · <a href="https://github.com/Tel-BR/kof-xi-recomp" target="_blank" rel="noopener">Tel-BR/kof-xi-recomp</a> · retrato de <span id="snap"></span></p>
+  </div>
+  <div class="top-right">
+    <span class="sync" id="sync" data-s="loading"><i></i><span>Consultando o GitHub…</span></span>
+    <button class="btn" id="resync" type="button">Atualizar</button>
+    <button class="btn" id="theme" type="button" aria-label="Alternar tema">Tema</button>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</header>
+
+<div class="newtray" id="newtray"></div>
+
+<section class="card plan" id="plan" aria-labelledby="plan-title"></section>
+
+<div class="tools">
+  <div class="seg" role="group" aria-label="Visão">
+    <button type="button" id="v-map" aria-pressed="true">Mapa</button>
+    <button type="button" id="v-list" aria-pressed="false">Lista</button>
+  </div>
+  <input class="search" id="q" type="search" placeholder="Buscar: #16, launcher, áudio…   ( / )" aria-label="Buscar issues">
+  <div class="fchips" id="fchips"></div>
+  <div class="spacer"></div>
+  <div class="zoom" id="zoombar">
+    <button class="btn" type="button" id="z-out" aria-label="Diminuir">−</button>
+    <span id="z-val">100%</span>
+    <button class="btn" type="button" id="z-in" aria-label="Aumentar">+</button>
+    <button class="btn" type="button" id="z-fit">Ajustar</button>
+  </div>
+</div>
+
+<div class="mapwrap" id="mapwrap">
+  <div class="sizer" id="sizer"><div class="canvas" id="canvas"></div></div>
+</div>
+<div class="maplegend" id="maplegend">
+  <span><svg width="34" height="10"><path d="M2 5H28" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M26 1.5 32 5 26 8.5Z" fill="currentColor"/></svg>bloqueia</span>
+  <span><svg width="34" height="10"><path d="M2 5H32" stroke="currentColor" stroke-width="1.4" stroke-dasharray="5 4" fill="none"/></svg>coordena / relaciona</span>
+  <span><svg width="34" height="10"><path d="M2 5H32" stroke="var(--review)" stroke-width="2" stroke-dasharray="1 4" stroke-linecap="round" fill="none"/></svg>decisão de origem (aparece ao passar o mouse)</span>
+  <span><svg width="34" height="10"><path d="M2 5H32" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2 4" fill="none"/></svg>spec-mãe (idem)</span>
+  <span style="color:var(--ink-3)">Clique num cartão para ver detalhes e o prompt. Arraste o fundo para navegar.</span>
+</div>
+
+<div class="list" id="list"></div>
+
+<footer class="foot">
+  <details>
+    <summary>Regra obrigatória: nada dos jogos no git</summary>
+    <p>Imagens de disco, código gerado, capturas e assets extraídos ficam em <span class="mono">private/</span>, que o git ignora. Nunca usar <span class="mono">git add -f</span> ali, nem colar dados dos jogos em issues, documentos ou commits. Hashes de disco podem.</p>
+  </details>
+  <details>
+    <summary>Trabalho em paralelo</summary>
+    <ul>
+      <li>Todos os agentes trabalham na mesma pasta e na mesma branch: ninguém troca de branch, faz stash ou rebase enquanto houver outro agente ativo.</li>
+      <li>Ao começar, o agente cria <span class="mono">private/locks/claims/&lt;issue&gt;.txt</span> e apaga ao terminar. Assim cada um sabe quem mais está trabalhando.</li>
+      <li>Runtime: um agente por vez, com a trava <span class="mono">private/locks/runtime.lock</span> para editar o código do jogo, compilar ou rodar o jogo. Launcher: idem, com <span class="mono">launcher.lock</span>.</li>
+      <li>Cada agente adiciona ao commit só os próprios arquivos (nunca <span class="mono">git add -A</span>) e, no painel, edita só a entrada da sua issue.</li>
+      <li>Protocolo completo: <a href="docs/agents/parallel-work.md">docs/agents/parallel-work.md</a>.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>Decisões registradas (ADRs)</summary>
+    <ul id="adrlist"></ul>
+  </details>
+  <details>
+    <summary>Como este painel se mantém atualizado</summary>
+    <p>Antes de todo commit, o agente atualiza a entrada da sua issue no bloco de dados deste arquivo e roda <span class="mono">python tools/roadmap/check_roadmap.py</span> (<a href="docs/adr/0006-update-roadmap-before-commit.md">ADR-0006</a>). Ao abrir, o painel também consulta o GitHub e avisa quando o retrato ficou para trás.</p>
+  </details>
+</footer>
+
+<aside class="drawer" id="drawer" aria-hidden="true" aria-labelledby="d-title">
+  <div class="dhead" id="dhead"></div>
+  <div class="dbody" id="dbody"></div>
+</aside>
+
+<script>
+(() => {
+"use strict";
+const DATA = JSON.parse(document.getElementById("roadmap-data").textContent);
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const API = `https://api.github.com/repos/${DATA.repo}/issues?state=all&per_page=100`;
+const GH = n => `https://github.com/${DATA.repo}/issues/${n}`;
+
+/* ---------- geometria ---------- */
+const GUT = 168, COLW = 216, NODEW = 192, ROWH = 60, NODEH = 48, PAD = 16, HEAD = 44;
+const NCOLS = 8, W = GUT + NCOLS * COLW + 12;
+const colX = c => GUT + c * COLW + (COLW - NODEW) / 2;
+
+const issues = new Map(DATA.issues.map(i => [i.n, Object.assign({}, i, {base: i.status})]));
+const groupsById = new Map(DATA.groups.map(g => [g.id, g]));
+const tracks = new Map(DATA.tracks.map(t => [t.id, t]));
+const lanes = []; let y = HEAD;
+for (const l of DATA.lanes) { const h = l.rows * ROWH - (ROWH - NODEH) + PAD * 2; lanes.push(Object.assign({}, l, {top: y, h})); y += h; }
+const H = y + 8;
+const laneOf = id => lanes.find(l => l.id === id);
+const rowY = (lane, row) => laneOf(lane).top + PAD + row * ROWH;
+
+/* ---------- relações ---------- */
+const edges = DATA.edges.slice();
+for (const d of DATA.decisions) for (const n of d.issues) edges.push({from: "wf:" + d.n, to: n, type: "decision", label: d.t});
+const adj = new Map();
+const addAdj = (a, e) => { if (!adj.has(a)) adj.set(a, []); adj.get(a).push(e); };
+for (const e of edges) { addAdj(e.from, e); addAdj(e.to, e); }
+
+/* ---------- estado da interface ---------- */
+let live = null, newIssues = [];
+let selected = null, scale = 1, view = "map";
+const filters = new Set(Object.keys(DATA.statuses));
+let query = "";
+const store = {
+  get(k){ try { return localStorage.getItem("kofxi-roadmap:" + k); } catch(e){ return null; } },
+  set(k, v){ try { localStorage.setItem("kofxi-roadmap:" + k, v); } catch(e){} }
+};
+
+/* ---------- status ---------- */
+const cvar = s => `var(--${s})`, cbg = s => `var(--${s}-bg)`;
+const WORKABLE = ["active", "review", "ready", "spec"];
+function applyLive(){
+  for (const i of issues.values()) {
+    i.status = i.base; i.drift = null; i.fresh = false; i.waitWhy = null;
+    const L = live && live.get(i.n);
+    if (!L) continue;
+    if (L.state === "closed" && i.base !== "done") { i.status = "done"; i.drift = "Fechada no GitHub depois deste retrato. Atualize a entrada no bloco de dados."; }
+    else if (L.state === "open" && i.base === "done") { i.status = "review"; i.drift = "Reaberta no GitHub depois deste retrato. Atualize a entrada no bloco de dados."; }
+    i.fresh = L.updated_at.slice(0, 10) > DATA.snapshot;
+  }
+  for (const i of issues.values()) {
+    if (i.status !== "blocked") continue;
+    const blockers = blockersOf(i.n);
+    if (blockers.length && blockers.every(b => b.status === "done")) { i.status = "ready"; i.drift = (i.drift ? i.drift + " " : "") + "Os bloqueadores fecharam: agora está pronta."; }
+  }
+  const gate = issues.get(DATA.gate.issue);
+  for (const i of issues.values()) {
+    if (["active", "review", "ready"].includes(i.status) && DATA.gate.holds.includes(i.m) && !DATA.gate.exempt.includes(i.uses) && gate.status !== "done") {
+      i.status = "waiting"; i.waitWhy = `Mexe no código do jogo e é do ${i.m}: espera o portão #${gate.n} ficar verde.`;
+    }
+  }
+}
+const blockersOf = n => (adj.get(n) || []).filter(e => e.type === "block" && e.to === n).map(e => issues.get(e.from));
+const openBlockers = n => blockersOf(n).filter(b => b.status !== "done");
+const pill = s => `<span class="pill" style="--c:${cvar(s)};--cb:${cbg(s)}">${DATA.statuses[s].label}</span>`;
+const fullPrompt = i => i.prompt ? i.prompt + "\n\n" + tracks.get(i.uses).footer.replaceAll("{n}", i.n) : null;
+
+/* ---------- topo ---------- */
+function relTime(iso){
+  const d = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (d < 3600) return Math.max(1, Math.round(d / 60)) + " min";
+  if (d < 86400) return Math.round(d / 3600) + " h";
+  return Math.round(d / 86400) + " d";
+}
+function renderKpis(){
+  const all = [...issues.values()];
+  const count = s => all.filter(i => i.status === s).length;
+  const order = ["done","active","review","ready","waiting","blocked","spec"];
+  const seg = order.map(s => `<span style="width:${count(s)/all.length*100}%;background:${cvar(s)}" title="${DATA.statuses[s].label}: ${count(s)}"></span>`).join("");
+  const leg = order.filter(s => count(s)).map(s => `<span><i class="dot" style="background:${cvar(s)}"></i>${DATA.statuses[s].label} <b>${count(s)}</b></span>`).join("");
+  const mk = (label, pred) => {
+    const xs = all.filter(pred), d = xs.filter(i => i.status === "done").length;
+    return `<div class="kpi"><h3>${label}</h3><div class="big">${d}<small> / ${xs.length} concluídas</small></div>
+      <div class="bar"><span style="width:${xs.length ? d/xs.length*100 : 0}%;background:var(--done)"></span></div></div>`;
+  };
+  $("#kpis").innerHTML =
+    `<div class="kpi"><h3>Todas as issues</h3><div class="big">${count("done")}<small> / ${all.length} concluídas</small></div><div class="bar">${seg}</div><div class="legend-s">${leg}</div></div>` +
+    mk("Marco 1 · motor e luta jogável", i => i.m === "Marco 1" || i.m === "Fundação") +
+    mk("Marco 2 · rollback", i => i.m === "Marco 2") +
+    mk("Marco 3 · experiência nativa", i => i.m === "Marco 3");
+}
+
+/* ---------- plano: o que pode rodar agora ---------- */
+function computePlan(){
+  const order = DATA.priority.map(n => issues.get(n)).filter(Boolean);
+  for (const i of issues.values()) if (!DATA.priority.includes(i.n)) order.push(i);
+  const runnable = order.filter(i => WORKABLE.includes(i.status) && i.prompt);
+  const byTrack = id => runnable.filter(i => i.uses === id);
+  const waiting = order.filter(i => i.status === "waiting");
+  const blocked = order.filter(i => i.status === "blocked");
+  const rt = byTrack("runtime"), ln = byTrack("launcher"), dc = byTrack("docs");
+  const lnReady = ln.find(i => !(i.after || []).some(a => issues.get(a).status !== "done"));
+  const combo = [];
+  if (rt[0]) combo.push(rt[0]);
+  if (lnReady) combo.push(lnReady);
+  for (const i of dc) if (!i.interactive) combo.push(i);
+  return {rt, ln, dc, waiting, blocked, combo, interactive: dc.filter(i => i.interactive), lnReady};
+}
+function itemHTML(i, opts = {}){
+  const tags = (opts.now ? `<span class="tag nowt">agora</span>` : "") + (i.interactive ? `<span class="tag you">precisa de você</span>` : "");
+  const sub = opts.sub !== undefined ? opts.sub : (i.note || "");
+  return `<div class="item${opts.now ? " cur" : ""}${opts.later ? " later" : ""}">
+    <button type="button" class="open" data-open="${i.n}" style="--c:${cvar(i.status)}" title="${esc(i.pt)}">
+      <span class="mono"><b>#${i.n}</b></span><span style="min-width:0"><span class="t">${esc(i.short)}${tags}</span>${sub ? `<small>${esc(sub)}</small>` : ""}</span>
+    </button>
+    <button type="button" class="cp" data-copyp="${i.n}" title="Copiar o prompt da #${i.n}">Copiar</button></div>`;
+}
+function renderPlan(){
+  const P = computePlan();
+  const T = id => tracks.get(id);
+  const lockLine = t => t.lock ? `<div class="lock" title="${esc(t.desc)}">trava: ${esc(t.lock)}</div>` : `<div class="lock none" title="${esc(t.desc)}">sem trava; não compila nem roda o jogo</div>`;
+  const n = P.combo.length;
+  const slots = P.combo.map((i, k) => `<button type="button" class="slot" data-open="${i.n}"><span class="who">${String.fromCharCode(65 + k)}</span><b class="mono">#${i.n}</b> ${esc(i.short)} <span class="tr">· ${esc(T(i.uses).name)}</span></button>`).join("");
+  const you = P.interactive.map(i => `<button type="button" class="slot" data-open="${i.n}"><span class="who" style="background:var(--review)">você</span><b class="mono">#${i.n}</b> ${esc(i.short)} <span class="tr">· quando puder conversar</span></button>`).join("");
+  const waitGroups = [];
+  if (P.waiting.length) waitGroups.push(`<div class="sub">Aguardam o portão #${DATA.gate.issue}</div><div class="wait">${P.waiting.map(i => lk(i)).join("")}</div>`);
+  if (P.blocked.length) waitGroups.push(`<div class="sub">Bloqueadas</div><div class="wait">${P.blocked.map(i => lk(i, "espera " + openBlockers(i.n).map(b => "#" + b.n).join(", "))).join("")}</div>`);
+  $("#plan").innerHTML = `
+    <div class="plan-head">
+      <div>
+        <div class="eyebrow">O que pode rodar agora</div>
+        <h2 id="plan-title">${n ? `${n} tarefa${n > 1 ? "s" : ""} podem rodar juntas, em agentes separados` : "Nada pode rodar agora"}</h2>
+        <p>Runtime e launcher aceitam um agente por vez; decisões e documentos rodam em paralelo. Todo prompt já avisa o agente de que pode haver outro trabalhando na mesma pasta. ${esc(DATA.gate.rule)}</p>
+      </div>
+      <div class="actions"><button class="btn" type="button" data-protocol>Regras do paralelo</button></div>
+    </div>
+    <div class="combo">${slots}${you}</div>
+    <div class="tracks">
+      <div class="track"><h3>${esc(T("runtime").name)} <span class="rule">${esc(T("runtime").rule)}</span></h3>${lockLine(T("runtime"))}
+        ${P.rt.length ? itemHTML(P.rt[0], {now: true}) + (P.rt.length > 1 ? `<div class="sub">Fila, nesta ordem</div>` + P.rt.slice(1).map(i => itemHTML(i, {later: true})).join("") : "") : `<div class="empty">Nada na trilha do runtime agora.</div>`}
+      </div>
+      <div class="track"><h3>${esc(T("docs").name)} <span class="rule">${esc(T("docs").rule)}</span></h3>${lockLine(T("docs"))}
+        ${P.dc.length ? P.dc.map(i => itemHTML(i)).join("") : `<div class="empty">Nada nesta trilha agora.</div>`}
+      </div>
+      <div class="track"><h3>${esc(T("launcher").name)} <span class="rule">${esc(T("launcher").rule)}</span></h3>${lockLine(T("launcher"))}
+        ${P.ln.length ? P.ln.map((i, k) => itemHTML(i, {now: i === P.lnReady && k === 0})).join("") : `<div class="empty">Nada nesta trilha agora.</div>`}
+      </div>
+      <div class="track"><h3>Ainda não</h3><div class="lock none">só depois do que está indicado</div>${waitGroups.join("") || `<div class="empty">Nada esperando.</div>`}</div>
+    </div>`;
+}
+const lk = (i, why) => `<a class="lk" href="#${i.n}" data-open="${i.n}" title="${esc(i.pt)}${why ? " · " + esc(why) : ""}"><i class="dot" style="background:${cvar(i.status)}"></i><b class="mono">#${i.n}</b> ${esc(i.short)}</a>`;
+
+/* ---------- mapa ---------- */
+function nodeHTML(i){
+  const s = i.status;
+  return `<button type="button" class="node s-${s}${i.gate ? " gatek" : ""}" data-id="${i.n}" style="left:${colX(i.col)}px;top:${rowY(i.lane, i.row)}px;--c:${cvar(s)}" title="${esc(i.pt)}">
+    <div class="l1"><span class="mono">#${i.n}</span>${i.fresh ? '<i class="fresh" title="Atividade no GitHub depois do retrato"></i>' : ""}<span>${esc(i.kind)}</span><span class="st">${DATA.statuses[s].label}</span></div>
+    <div class="l2">${esc(i.short)}</div></button>`;
+}
+function groupHTML(g){
+  const h = g.rows * ROWH - (ROWH - NODEH);
+  const its = g.items.map(n => issues.get(n));
+  const d = its.filter(i => i.status === "done").length;
+  return `<div class="group" style="left:${colX(g.col)}px;top:${rowY(g.lane, g.row)}px;height:${h}px">
+    <h4><span>${esc(g.label)}</span><span>${d}/${its.length}</span></h4>
+    ${its.map(i => `<button type="button" class="mini" data-id="${i.n}" style="--c:${cvar(i.status)}" title="${esc(i.pt)} · ${DATA.statuses[i.status].label}"><span class="mono">#${i.n}</span><span>${esc(i.short)}</span></button>`).join("")}
+  </div>`;
+}
+function wayfinderHTML(){
+  const w = DATA.wayfinder, h = w.rows * ROWH - (ROWH - NODEH);
+  return `<div class="group" style="left:${colX(w.col)}px;top:${rowY(w.lane, w.row)}px;height:${h}px">
+    <h4><span>Decisões (wayfinder)</span><span>${DATA.decisions.length}/${DATA.decisions.length}</span></h4>
+    <div class="chips">${DATA.decisions.map(d => `<button type="button" class="chip" data-id="wf:${d.n}" title="${d.n} · ${esc(d.t)}">${d.n}</button>`).join("")}</div>
+  </div>`;
+}
+function renderMap(){
+  const cv = $("#canvas");
+  cv.style.width = W + "px"; cv.style.height = H + "px";
+  let html = "";
+  for (const b of DATA.bands) {
+    const x = GUT + b.from * COLW, w = (b.to - b.from + 1) * COLW;
+    html += `<div class="band${b.accent ? " accent" : ""}" style="left:${x}px;width:${w}px">${esc(b.label)} <small>· ${esc(b.note)}</small></div>`;
+    if (b.accent) html += `<div class="colshade" style="left:${x}px;width:${w}px"></div>`;
+  }
+  html += `<div class="band" style="left:0;width:${GUT}px;color:var(--ink-3)">Área</div>`;
+  html += `<div>` + lanes.map(l => {
+    const xs = [...issues.values()].filter(i => (i.lane || groupsById.get(i.group)?.lane) === l.id);
+    const d = xs.filter(i => i.status === "done").length;
+    return `<div class="lane" style="top:${l.top}px;height:${l.h}px;width:${W}px"><div class="lane-label"><b>${esc(l.name)}</b><span>${esc(l.sub)}</span><em>${d}/${xs.length} concluídas</em></div></div>`;
+  }).join("") + `</div>`;
+  const gx = GUT + DATA.gate.col * COLW;
+  html += `<div class="gate" style="left:${gx}px"></div><div class="gate-tag" style="left:${gx}px">${esc(DATA.gate.label)}</div>`;
+  html += `<svg class="edges" id="edges" width="${W}" height="${H}"><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 1 10 5 0 9Z" fill="context-stroke"/></marker><marker id="arr-fb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 1 10 5 0 9Z" fill="var(--edge)"/></marker></defs></svg>`;
+  html += wayfinderHTML();
+  for (const g of DATA.groups) html += groupHTML(g);
+  for (const i of issues.values()) if (!i.group) html += nodeHTML(i);
+  cv.innerHTML = html;
+  drawEdges();
+  applyFilters();
+  if (selected) { markSelected(selected); focusOn(selected); }
+}
+function boxOf(el){
+  const cv = $("#canvas"); let x = 0, y = 0, e = el;
+  while (e && e !== cv) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+  return {x, y, w: el.offsetWidth, h: el.offsetHeight};
+}
+function sameGroup(a, b){ const A = issues.get(a), B = issues.get(b); return A && B && A.group && A.group === B.group; }
+function drawEdges(){
+  const svg = $("#edges"); if (!svg) return;
+  const cv = $("#canvas");
+  const ctxStroke = CSS.supports && CSS.supports("fill", "context-stroke");
+  let out = "";
+  for (const e of edges) {
+    if (sameGroup(e.from, e.to)) continue;
+    const a = cv.querySelector(`[data-id="${e.from}"]`), b = cv.querySelector(`[data-id="${e.to}"]`);
+    if (!a || !b) continue;
+    const A = boxOf(a), B = boxOf(b);
+    let d;
+    const acx = A.x + A.w / 2, bcx = B.x + B.w / 2;
+    if (Math.abs(acx - bcx) < 20) {
+      const x = Math.max(A.x + A.w, B.x + B.w), y1 = A.y + A.h / 2, y2 = B.y + B.h / 2;
+      d = `M${x} ${y1} C${x + 44} ${y1} ${x + 44} ${y2} ${x} ${y2}`;
+    } else {
+      const [L, R] = acx < bcx ? [A, B] : [B, A];
+      const x1 = L.x + L.w, y1 = L.y + L.h / 2, x2 = R.x, y2 = R.y + R.h / 2;
+      const dx = Math.max(36, (x2 - x1) / 2);
+      d = acx < bcx || e.type !== "block"
+        ? `M${x1} ${y1} C${x1 + dx} ${y1} ${x2 - dx} ${y2} ${x2} ${y2}`
+        : `M${x2} ${y2} C${x2 - dx} ${y2} ${x1 + dx} ${y1} ${x1} ${y1}`;
+    }
+    const mk = e.type === "block" ? ` marker-end="url(#${ctxStroke ? "arr" : "arr-fb"})"` : "";
+    out += `<path class="e ${e.type}" data-from="${e.from}" data-to="${e.to}" d="${d}"${mk}><title>${esc(e.label || "")}</title></path>`;
+  }
+  svg.insertAdjacentHTML("beforeend", out);
+}
+
+/* ---------- foco ---------- */
+function neighbors(id){
+  const s = new Set([id]);
+  for (const e of adj.get(id) || []) { s.add(e.from); s.add(e.to); }
+  return s;
+}
+function focusOn(id){
+  const cv = $("#canvas"); if (!cv) return;
+  clearFocus(true);
+  if (!id) return;
+  const lit = neighbors(id);
+  cv.classList.add("focus");
+  cv.querySelectorAll("[data-id]").forEach(el => el.classList.toggle("lit", lit.has(el.dataset.id)));
+  cv.querySelectorAll("path.e").forEach(p => p.classList.toggle("lit", p.dataset.from === id || p.dataset.to === id));
+}
+function clearFocus(keep){
+  const cv = $("#canvas"); if (!cv) return;
+  cv.classList.remove("focus");
+  cv.querySelectorAll(".lit").forEach(el => el.classList.remove("lit"));
+  if (!keep && selected) focusOn(selected);
+}
+function markSelected(id){
+  document.querySelectorAll("#canvas .sel").forEach(el => el.classList.remove("sel"));
+  const el = id && document.querySelector(`#canvas [data-id="${CSS.escape(id)}"]`);
+  if (el) el.classList.add("sel");
+}
+
+/* ---------- filtros e busca ---------- */
+function renderFilterChips(){
+  $("#fchips").innerHTML = Object.entries(DATA.statuses).map(([k, v]) =>
+    `<button type="button" class="fchip" data-f="${k}" aria-pressed="${filters.has(k)}" title="${esc(v.desc)}"><i class="dot" style="background:${cvar(k)}"></i>${v.label}</button>`).join("");
+}
+function matches(i){
+  if (!filters.has(i.status)) return false;
+  if (!query) return true;
+  const q = query.toLowerCase().replace(/^#/, "");
+  if (/^\d+$/.test(q)) return i.n === q;
+  return [i.short, i.pt, i.en, i.summary, i.kind, tracks.get(i.uses).name].join(" ").toLowerCase().includes(q);
+}
+function applyFilters(){
+  const cv = $("#canvas");
+  if (cv) cv.querySelectorAll(".node,.mini").forEach(el => {
+    const i = issues.get(el.dataset.id); const ok = matches(i);
+    el.classList.toggle("dim", !ok);
+    el.classList.toggle("match", ok && !!query);
+  });
+  if (view === "list") renderList();
+}
+
+/* ---------- lista ---------- */
+function relSummary(i){
+  const bl = openBlockers(i.n).map(b => "#" + b.n);
+  const bk = (adj.get(i.n) || []).filter(e => e.type === "block" && e.from === i.n).map(e => "#" + e.to);
+  const out = [];
+  if (i.status === "waiting") out.push("espera o portão #" + DATA.gate.issue);
+  if (bl.length) out.push("bloqueada por " + bl.join(", "));
+  if (bk.length) out.push("bloqueia " + bk.join(", "));
+  return out.join(" · ") || tracks.get(i.uses).name + " · " + tracks.get(i.uses).rule;
+}
+function renderList(){
+  const laneId = i => i.lane || groupsById.get(i.group).lane;
+  $("#list").innerHTML = lanes.map(l => {
+    const xs = [...issues.values()].filter(i => laneId(i) === l.id && matches(i)).sort((a, b) => (a.col ?? groupsById.get(a.group).col) - (b.col ?? groupsById.get(b.group).col) || +a.n - +b.n);
+    if (!xs.length) return "";
+    return `<section><h3>${esc(l.name)} <span style="text-transform:none;letter-spacing:0;font-weight:500">· ${esc(l.sub)}</span></h3>` + xs.map(i => {
+      const L = live && live.get(i.n);
+      return `<button type="button" class="row" data-open="${i.n}">
+        <span class="mono"><b>#${i.n}</b></span>${pill(i.status)}
+        <span><b style="font-weight:550">${esc(i.pt)}</b><div class="en">${esc(i.en)}</div></span>
+        <span class="rel">${esc(relSummary(i))}</span>
+        <span class="upd">${L ? "ativa há " + relTime(L.updated_at) + (L.comments ? ` · ${L.comments} coment.` : "") : esc(i.m)}</span></button>`;
+    }).join("") + `</section>`;
+  }).join("") || `<p class="note">Nenhuma issue com esses filtros.</p>`;
+}
+
+/* ---------- gaveta ---------- */
+function promptBox(i){
+  const p = i.prompt; if (!p) return "";
+  const ft = tracks.get(i.uses).footer.replaceAll("{n}", i.n);
+  return `<div class="prompt"><pre>${esc(p)}\n\n<span class="ft">${esc(ft)}</span></pre><button class="btn copy" type="button" data-copyp="${i.n}">Copiar</button></div>`;
+}
+function linkIssue(n, why){
+  const i = issues.get(n); if (!i) return "";
+  return `<a class="lk${why ? " lk2" : ""}" href="#${n}" data-open="${n}" title="${esc(i.pt)}"><span><i class="dot" style="background:${cvar(i.status)}"></i><b class="mono">#${n}</b> ${esc(i.short)}</span>${why ? `<span class="why">${esc(why)}</span>` : ""}</a>`;
+}
+function relBlock(label, arr){ return arr.length ? `<div class="rel"><span>${label}</span><div class="links">${arr.join("")}</div></div>` : ""; }
+function docLink(p){ const name = p.split("/").pop(); return `<a class="lk" href="${esc(p)}" target="_blank" rel="noopener" title="${esc(p)}">${esc(name)}</a>`; }
+function howRuns(i){
+  const t = tracks.get(i.uses);
+  const parts = [`<b>Trilha ${esc(t.name)}</b> · ${esc(t.rule)}${t.lock ? ` · trava <span class="mono">${esc(t.lock)}</span>` : ""}. ${esc(t.desc)}`];
+  if (i.status === "waiting") parts.push(esc(i.waitWhy));
+  else if (i.status === "blocked") parts.push("Bloqueada por " + openBlockers(i.n).map(b => "#" + b.n).join(", ") + ".");
+  else if (i.status === "done") parts.push("Concluída.");
+  else if (i.prompt) parts.push("Pode rodar agora" + (t.lock ? " se a trava estiver livre." : ", ao lado de outros agentes."));
+  if (i.interactive) parts.push("Precisa de você respondendo durante a conversa.");
+  if (i.note) parts.push(esc(i.note));
+  return `<div class="howrun">${parts.join("<br>")}</div>`;
+}
+function openIssue(n){
+  const i = issues.get(n); if (!i) return;
+  const E = adj.get(n) || [];
+  const blockedBy = E.filter(e => e.type === "block" && e.to === n).map(e => linkIssue(e.from, e.label));
+  const blocks    = E.filter(e => e.type === "block" && e.from === n).map(e => linkIssue(e.to, e.label));
+  const soft      = E.filter(e => e.type === "soft").map(e => linkIssue(e.from === n ? e.to : e.from, e.label));
+  const parent    = E.filter(e => e.type === "parent" && e.to === n).map(e => linkIssue(e.from));
+  const children  = E.filter(e => e.type === "parent" && e.from === n).map(e => linkIssue(e.to));
+  const decs      = E.filter(e => e.type === "decision").map(e => { const d = DATA.decisions.find(x => "wf:" + x.n === e.from); return `<a class="lk" href="#wf-${d.n}" data-open="wf:${d.n}"><b class="mono">${d.n}</b> ${esc(d.t)}</a>`; });
+  const adrs      = DATA.adrs.filter(a => a.issues.includes(n)).map(a => `<a class="lk" href="${esc(a.file)}" target="_blank" rel="noopener"><b class="mono">ADR-${a.id}</b> ${esc(a.t)}</a>`);
+  const grp = i.group && groupsById.get(i.group);
+  const L = live && live.get(n);
+  $("#dhead").innerHTML = `<div class="row1"><span class="num">#${n}</span>${pill(i.status)}<span class="note">${esc(i.kind)} · ${esc(i.m)}${grp ? " · " + esc(grp.label) : ""}</span><button class="btn x" type="button" data-close aria-label="Fechar">Fechar</button></div>
+    <h2 id="d-title">${esc(i.pt)}</h2><div class="en">${esc(L ? L.title : i.en)}</div>`;
+  const listTodo = i.status === "done" ? (i.done || []) : (i.todo || []);
+  $("#dbody").innerHTML =
+    (i.drift ? `<div class="warn">${esc(i.drift)}</div>` : "") +
+    `<h4>Resumo</h4><p>${esc(i.summary)}</p>` +
+    (listTodo.length ? `<h4>${i.status === "done" ? "Entregue" : "O que falta"}</h4><ul class="todo${i.status === "done" ? " donel" : ""}">${listTodo.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : "") +
+    (i.status !== "done" ? `<h4>Como roda</h4>${howRuns(i)}` : "") +
+    `<h4>Prompt para um chat novo</h4>` +
+    (i.prompt ? promptBox(i) + (["blocked", "waiting"].includes(i.status) ? `<p class="note" style="margin-top:6px">Ainda não: veja "Como roda".</p>` : "")
+              : `<p class="note">${i.status === "done" ? "Concluída: sem prompt." : "Documento de referência: sem prompt executável."}</p>`) +
+    ((blockedBy.length + blocks.length + soft.length + parent.length + children.length) ? `<h4>Relações</h4><div class="rels">${relBlock("Bloqueada por", blockedBy)}${relBlock("Bloqueia", blocks)}${relBlock("Coordena com", soft)}${relBlock("Spec-mãe", parent)}${relBlock("Filhas", children)}</div>` : "") +
+    (decs.length || adrs.length ? `<h4>De onde vem</h4><div class="rels">${relBlock("Decisões", decs)}${relBlock("ADRs", adrs)}</div>` : "") +
+    ((i.evidence || []).length ? `<h4>Evidências</h4><ul>${i.evidence.map(e => `<li><span class="mono">${esc(e.split(" ")[0])}</span>${esc(e.slice(e.split(" ")[0].length))}</li>`).join("")}</ul>` : "") +
+    ((i.docs || []).length ? `<h4>Documentos no repositório</h4><div class="links">${i.docs.map(docLink).join("")}</div>` : "") +
+    `<a class="ghl lk" href="${GH(n)}" target="_blank" rel="noopener">Abrir a #${n} no GitHub ↗</a>` +
+    (L ? `<p class="note" style="margin-top:8px">GitHub: ${L.state === "open" ? "aberta" : "fechada"} · última atividade há ${relTime(L.updated_at)} · ${L.comments} comentário(s)</p>` : "");
+  showDrawer(n);
+}
+function openDecision(id){
+  const d = DATA.decisions.find(x => "wf:" + x.n === id); if (!d) return;
+  $("#dhead").innerHTML = `<div class="row1"><span class="num">Ticket ${d.n}</span>${pill("done")}<span class="note">Decisão do mapa wayfinder</span><button class="btn x" type="button" data-close aria-label="Fechar">Fechar</button></div><h2 id="d-title">${esc(d.t)}</h2>`;
+  $("#dbody").innerHTML = `<h4>O que ficou decidido</h4><p>${esc(d.g)}</p>
+    <h4>Issues que nascem daqui</h4><div class="links">${d.issues.map(n => linkIssue(n)).join("")}</div>
+    <h4>Arquivo</h4><div class="links">${docLink(DATA.wayfinder.path + "tickets/" + d.file)}${docLink(DATA.wayfinder.map)}</div>
+    <p class="note" style="margin-top:12px">O mapa wayfinder produz decisões, não código. As 21 estão fechadas.</p>`;
+  showDrawer(id);
+}
+function openProtocol(){
+  $("#dhead").innerHTML = `<div class="row1"><span class="num" style="font-family:var(--sans)">Regras do paralelo</span><button class="btn x" type="button" data-close aria-label="Fechar">Fechar</button></div><h2 id="d-title">Como vários agentes trabalham juntos nesta pasta</h2>`;
+  $("#dbody").innerHTML = `
+    <h4>Por que há limites</h4><p>Todo o código do jogo fica numa pasta só (<span class="mono">private/tools/PS2Recomp-Fixer</span>), com uma única pasta de build, e há uma janela do jogo para testar. Dois agentes compilando ou rodando o jogo ao mesmo tempo se atropelam.</p>
+    <h4>As três trilhas</h4><div class="rels">${DATA.tracks.map(t => `<div class="rel"><span>${esc(t.name)}</span><div><b>${esc(t.rule)}</b>${t.lock ? ` · trava <span class="mono">${esc(t.lock)}</span>` : ""}<br><span class="note">${esc(t.desc)}</span></div></div>`).join("")}</div>
+    <h4>O que todo agente faz</h4><ul>
+      <li>Ao começar, cria <span class="mono">private/locks/claims/&lt;issue&gt;.txt</span> e olha a pasta para ver quem mais está trabalhando; apaga o arquivo ao terminar.</li>
+      <li>Não troca de branch, não faz stash nem rebase: todos dividem a mesma pasta e a mesma branch.</li>
+      <li>Pega a trava da trilha antes de mexer no runtime ou no launcher; se estiver ocupada, para e avisa.</li>
+      <li>Adiciona ao commit só os próprios arquivos (nunca <span class="mono">git add -A</span>).</li>
+      <li>Antes de cada commit, atualiza a entrada da sua issue no painel e roda <span class="mono">python tools/roadmap/check_roadmap.py</span>.</li></ul>
+    <h4>Portão #${DATA.gate.issue}</h4><p>${esc(DATA.gate.rule)}</p>
+    <h4>Documentos</h4><div class="links">${docLink("docs/agents/parallel-work.md")}${docLink("docs/adr/0006-update-roadmap-before-commit.md")}</div>`;
+  showDrawer("protocol");
+}
+function showDrawer(id){
+  selected = id;
+  $("#drawer").classList.add("on"); $("#drawer").setAttribute("aria-hidden", "false");
+  if (id !== "protocol") {
+    markSelected(id); focusOn(id);
+    const h = "#" + (id.startsWith("wf:") ? "wf-" + id.slice(3) : id);
+    if (location.hash !== h) history.replaceState(null, "", h);
+    revealOnMap(id);
+  }
+  $("#dbody").scrollTop = 0;
+  const x = $("#dhead [data-close]"); if (x) x.focus({preventScroll: true});
+}
+function closeDrawer(){
+  const was = selected; selected = null;
+  $("#drawer").classList.remove("on"); $("#drawer").setAttribute("aria-hidden", "true");
+  markSelected(null); clearFocus();
+  history.replaceState(null, "", location.pathname + location.search);
+  const el = was && was !== "protocol" && document.querySelector(`#canvas [data-id="${CSS.escape(was)}"]`);
+  if (el && view === "map") el.focus({preventScroll: true});
+}
+function open(id){ id === "protocol" ? openProtocol() : id.startsWith("wf:") ? openDecision(id) : openIssue(id); }
+function revealOnMap(id){
+  if (view !== "map") return;
+  const el = document.querySelector(`#canvas [data-id="${CSS.escape(id)}"]`); if (!el) return;
+  const b = boxOf(el), wrap = $("#mapwrap"), dw = $("#drawer").offsetWidth;
+  const vx = b.x * scale, vy = b.y * scale, visW = wrap.clientWidth - Math.min(dw, wrap.clientWidth * .5);
+  if (vx < wrap.scrollLeft || vx + b.w * scale > wrap.scrollLeft + visW) wrap.scrollTo({left: Math.max(0, vx - visW / 2 + b.w * scale / 2), behavior: "smooth"});
+  if (vy < wrap.scrollTop || vy + b.h * scale > wrap.scrollTop + wrap.clientHeight) wrap.scrollTo({top: Math.max(0, vy - wrap.clientHeight / 2), behavior: "smooth"});
+}
+
+/* ---------- zoom e arrastar ---------- */
+function setScale(s){
+  scale = Math.min(1.4, Math.max(.5, s));
+  $("#canvas").style.transform = `scale(${scale})`;
+  $("#sizer").style.width = W * scale + "px"; $("#sizer").style.height = H * scale + "px";
+  $("#z-val").textContent = Math.round(scale * 100) + "%";
+}
+const fitScale = () => Math.min(1, ($("#mapwrap").clientWidth - 4) / W);
+(() => {
+  const wrap = $("#mapwrap"); let sx, sy, sl, st, down = false, moved = false;
+  wrap.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || e.target.closest("[data-id]")) return;
+    down = true; moved = false; sx = e.clientX; sy = e.clientY; sl = wrap.scrollLeft; st = wrap.scrollTop;
+  });
+  window.addEventListener("pointermove", e => {
+    if (!down) return;
+    const dx = e.clientX - sx, dy = e.clientY - sy;
+    if (!moved && Math.hypot(dx, dy) > 4) { moved = true; wrap.classList.add("panning"); }
+    if (moved) { wrap.scrollLeft = sl - dx; wrap.scrollTop = st - dy; }
+  });
+  window.addEventListener("pointerup", e => {
+    if (down && !moved && !e.target.closest("[data-id]") && e.target.closest("#mapwrap") && selected) closeDrawer();
+    down = false; wrap.classList.remove("panning");
+  });
+})();
+
+/* ---------- copiar ---------- */
+async function copyText(t, btn){
+  let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; }
+  catch(e){
+    const ta = document.createElement("textarea"); ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select(); try { ok = document.execCommand("copy"); } catch(_){} ta.remove();
+  }
+  const old = btn.textContent; btn.textContent = ok ? "Copiado" : "Falhou"; setTimeout(() => btn.textContent = old, 1400);
+}
+
+/* ---------- GitHub ao vivo ---------- */
+function setSync(s, msg){ const el = $("#sync"); el.dataset.s = s; el.querySelector("span").textContent = msg; }
+async function sync(){
+  setSync("loading", "Consultando o GitHub…");
+  try {
+    const r = await fetch(API, {headers: {Accept: "application/vnd.github+json"}});
+    if (!r.ok) throw new Error(r.status === 403 ? "limite da API atingido" : "HTTP " + r.status);
+    const arr = (await r.json()).filter(x => !x.pull_request);
+    live = new Map(arr.map(x => [String(x.number), x]));
+    newIssues = arr.filter(x => !issues.has(String(x.number))).sort((a, b) => a.number - b.number);
+    setSync("ok", "Sincronizado com o GitHub às " + new Date().toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}));
+  } catch(e){
+    live = null; newIssues = [];
+    setSync("off", "Sem GitHub (" + e.message + "): mostrando o retrato de " + fmtDate(DATA.snapshot));
+  }
+  rerender();
+}
+function renderNewTray(){
+  const t = $("#newtray");
+  if (!newIssues.length) { t.classList.remove("on"); t.innerHTML = ""; return; }
+  t.classList.add("on");
+  t.innerHTML = `<div class="card" style="padding:12px 16px"><div class="eyebrow">Novas no tracker, ainda sem lugar no mapa</div>
+    <div class="links" style="margin-top:8px">${newIssues.map(x => `<a class="lk" href="${x.html_url}" target="_blank" rel="noopener"><i class="dot" style="background:${x.state === "open" ? "var(--ready)" : "var(--done)"}"></i><b class="mono">#${x.number}</b> ${esc(x.title)}</a>`).join("")}</div>
+    <p class="note" style="margin:8px 0 0">Para posicioná-las, adicione-as ao bloco de dados deste arquivo (ADR-0006).</p></div>`;
+}
+const fmtDate = s => s.split("-").reverse().join("/");
+
+/* ---------- montagem ---------- */
+function rerender(){
+  applyLive(); renderKpis(); renderPlan(); renderNewTray(); renderMap();
+  if (selected) open(selected);
+}
+function setView(v){
+  view = v;
+  $("#v-map").setAttribute("aria-pressed", v === "map"); $("#v-list").setAttribute("aria-pressed", v === "list");
+  $("#mapwrap").style.display = v === "map" ? "" : "none"; $("#maplegend").style.display = v === "map" ? "" : "none";
+  $("#zoombar").style.visibility = v === "map" ? "" : "hidden";
+  $("#list").style.display = v === "list" ? "block" : "none";
+  if (v === "list") renderList();
+  store.set("view", v);
+}
+function setTheme(t){ document.documentElement.dataset.theme = t; store.set("theme", t); }
+
+document.addEventListener("click", e => {
+  const cp = e.target.closest("[data-copyp]"); if (cp) { copyText(fullPrompt(issues.get(cp.dataset.copyp)), cp); return; }
+  if (e.target.closest("[data-protocol]")) { openProtocol(); return; }
+  if (e.target.closest("[data-close]")) { closeDrawer(); return; }
+  const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); open(o.dataset.open); return; }
+  const n = e.target.closest("#canvas [data-id]"); if (n) { open(n.dataset.id); return; }
+  const f = e.target.closest("[data-f]"); if (f) {
+    const k = f.dataset.f; filters.has(k) ? filters.delete(k) : filters.add(k);
+    if (!filters.size) Object.keys(DATA.statuses).forEach(s => filters.add(s));
+    renderFilterChips(); applyFilters();
+  }
+});
+$("#canvas").addEventListener("pointerover", e => { const n = e.target.closest("[data-id]"); if (n) focusOn(n.dataset.id); });
+$("#canvas").addEventListener("pointerout", e => { const n = e.target.closest("[data-id]"); if (n && !n.contains(e.relatedTarget)) clearFocus(); });
+$("#canvas").addEventListener("focusin", e => { const n = e.target.closest("[data-id]"); if (n) focusOn(n.dataset.id); });
+$("#canvas").addEventListener("focusout", () => clearFocus());
+$("#q").addEventListener("input", e => { query = e.target.value.trim(); applyFilters(); });
+$("#v-map").addEventListener("click", () => setView("map"));
+$("#v-list").addEventListener("click", () => setView("list"));
+$("#z-in").addEventListener("click", () => setScale(scale + .1));
+$("#z-out").addEventListener("click", () => setScale(scale - .1));
+$("#z-fit").addEventListener("click", () => setScale(fitScale()));
+$("#resync").addEventListener("click", sync);
+$("#theme").addEventListener("click", () => setTheme(document.documentElement.dataset.theme === "dark" ? "light" : "dark"));
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && selected) { closeDrawer(); return; }
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); $("#q").focus(); }
+});
+window.addEventListener("resize", () => { if (scale > fitScale() + .001 && fitScale() < 1) setScale(fitScale()); });
+
+$("#snap").textContent = fmtDate(DATA.snapshot);
+$("#adrlist").innerHTML = DATA.adrs.map(a => `<li><a href="${esc(a.file)}" target="_blank" rel="noopener">ADR-${a.id}</a> · ${esc(a.t)}</li>`).join("");
+setTheme(store.get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+renderFilterChips();
+applyLive(); renderKpis(); renderPlan(); renderMap();
+setScale(Math.max(.82, fitScale()));
+setView(store.get("view") === "list" ? "list" : "map");
+const h = decodeURIComponent(location.hash.slice(1));
+if (h) open(h.startsWith("wf-") ? "wf:" + h.slice(3) : h);
+sync();
+})();
+</script>
+</body>
+</html>

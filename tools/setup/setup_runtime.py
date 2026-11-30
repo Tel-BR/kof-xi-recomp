@@ -81,8 +81,9 @@ def require_private(path: Path, private: Path) -> Path:
 # --- Layout -------------------------------------------------------------------------------
 
 class Layout:
-    def __init__(self, repo: Path):
+    def __init__(self, repo: Path, config: str = "play"):
         self.repo = repo
+        self.config = config
         self.private = repo / "private"
         self.logs = self.private / "setup-logs"
         self.tools = self.private / "tools"
@@ -101,7 +102,8 @@ class Layout:
         self.build = self.fixer / "build"
         self.kzvu_lib = self.build / "kzvu" / "Release" / "kzvu.lib"
         self.gs_release = self.build / "pcsx2gs" / "Release"
-        self.native = self.build / "ps2recomp"
+        native_dir = "ps2recomp-play" if config == "play" else "ps2recomp"
+        self.native = self.build / native_dir
         self.recompiler = self.native / "ps2xRecomp" / "Release" / "ps2_recomp.exe"
         self.runner_project = self.native / "ps2xRuntime" / "ps2EntryRunner.vcxproj"
         self.release = self.native / "ps2xRuntime" / "Release"
@@ -231,16 +233,27 @@ def build_tools(layout: Layout, cmake: str) -> None:
             layout, "build-gs", append=True)
     # CMakeCache.txt survives a failed configure; the runner project exists only after a good one.
     if not layout.runner_project.is_file():
-        log("[build] configuring the GPU runtime build")
+        log(f"[build] configuring the GPU runtime build ({layout.config})")
         sources = [f"-DFETCHCONTENT_SOURCE_DIR_{key}={layout.src / folder}"
                    for key, folder in manifest.FETCHCONTENT_SOURCES]
+        options = (manifest.PS2RECOMP_PLAY_OPTIONS
+                   if layout.config == "play"
+                   else manifest.PS2RECOMP_DIAGNOSTIC_OPTIONS)
         run([cmake, "-S", layout.src / "PS2Recomp", "-B", layout.native, *VS_GENERATOR,
-             *manifest.PS2RECOMP_OPTIONS, *sources, f"-DDOD_KZVU_LIB={layout.kzvu_lib}"],
-            layout, "build-configure")
+             *options, *sources, f"-DDOD_KZVU_LIB={layout.kzvu_lib}"],
+            layout, f"build-configure-{layout.config}")
     if not layout.recompiler.is_file():
-        log("[build] recompiler (ps2_recomp)")
-        run([cmake, "--build", layout.native, "--config", "Release", "--target", "ps2_recomp", "--parallel"],
-            layout, "build-recompiler")
+        recompiler_fallback = (
+            layout.build / "ps2recomp" / "ps2xRecomp" / "Release" / "ps2_recomp.exe"
+            if layout.config == "play"
+            else layout.build / "ps2recomp-play" / "ps2xRecomp" / "Release" / "ps2_recomp.exe"
+        )
+        if recompiler_fallback.is_file():
+            layout.recompiler = recompiler_fallback
+        else:
+            log("[build] recompiler (ps2_recomp)")
+            run([cmake, "--build", layout.native, "--config", "Release", "--target", "ps2_recomp", "--parallel"],
+                layout, "build-recompiler")
 
 
 def install_symbols(template: Path, target: Path, sha256: str, private: Path) -> None:
@@ -315,14 +328,16 @@ def stage_runtime(layout: Layout, iso: Optional[Path]) -> None:
         log("[stage] wrote private/fixer-port/game.ini")
     if not (release / "game.ini").is_file():
         shutil.copy2(layout.game_ini, release / "game.ini")
-    log("[stage] GS DLL, SDL2 and game.ini are next to the runner")
+    log(f"[stage] GS DLL, SDL2 and game.ini are next to the runner ({layout.config})")
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Set up the KOF XI GPU runtime from your own disc (issue #4).")
     parser.add_argument("--iso", type=Path, help="your KOF XI US (SLUS-21687) disc image; default: the .iso in private/ps2/")
+    parser.add_argument("--config", choices=["play", "diagnostic"], default="play",
+                        help="build configuration: play (logs off) or diagnostic (logs on); default: %(default)s")
     args = parser.parse_args(argv)
-    layout = Layout(REPO_ROOT)
+    layout = Layout(REPO_ROOT, config=args.config)
     try:
         cmake = check_prerequisites(layout)
         extract_disc(layout, args.iso)
@@ -334,7 +349,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     except (SetupError, OSError, subprocess.SubprocessError) as error:
         print(f"\nSetup failed: {error}", file=sys.stderr)
         return 1
-    log("\nSetup complete. Run build_runtime.bat to build the runtime.")
+    log(f"\nSetup complete for {args.config} configuration. Run build_runtime.bat {args.config} to build the runtime.")
     return 0
 
 

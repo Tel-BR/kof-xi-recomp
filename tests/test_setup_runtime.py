@@ -7,6 +7,7 @@ from tools.setup import manifest
 from tools.setup.setup_runtime import (
     GENERATED_HEADERS,
     REPO_ROOT,
+    Layout,
     SetupError,
     copy_generated_headers,
     find_iso,
@@ -98,6 +99,14 @@ class ManifestTests(unittest.TestCase):
 
     def test_fixer_is_pinned_to_a_full_commit(self):
         self.assertRegex(manifest.FIXER_COMMIT, r"^[0-9a-f]{40}$")
+
+    def test_play_and_diagnostic_options_differ_in_logs_and_rpc_trace(self):
+        self.assertIn("-DPS2X_ENABLE_RUNTIME_LOGS=OFF", manifest.PS2RECOMP_PLAY_OPTIONS)
+        self.assertIn("-DPS2X_ENABLE_IOP_RPC_TRACE=OFF", manifest.PS2RECOMP_PLAY_OPTIONS)
+        self.assertIn("-DPS2X_ENABLE_AGRESSIVE_LOGS=OFF", manifest.PS2RECOMP_PLAY_OPTIONS)
+        self.assertIn("-DPS2X_ENABLE_RUNTIME_LOGS=ON", manifest.PS2RECOMP_DIAGNOSTIC_OPTIONS)
+        self.assertIn("-DPS2X_ENABLE_IOP_RPC_TRACE=ON", manifest.PS2RECOMP_DIAGNOSTIC_OPTIONS)
+        self.assertIn("-DPS2X_ENABLE_AGRESSIVE_LOGS=OFF", manifest.PS2RECOMP_DIAGNOSTIC_OPTIONS)
 
 
 class SymbolsTemplateTests(unittest.TestCase):
@@ -218,6 +227,18 @@ class RequirePrivateTests(unittest.TestCase):
             for outside in (Path(d) / "tools" / "x.toml", private / ".." / "docs" / "y.md"):
                 with self.assertRaises(SetupError):
                     require_private(outside, private)
+
+
+class LayoutTests(unittest.TestCase):
+    def test_default_config_is_play(self):
+        layout = Layout(REPO_ROOT)
+        self.assertEqual(layout.config, "play")
+        self.assertEqual(layout.native.name, "ps2recomp-play")
+
+    def test_diagnostic_config_selects_ps2recomp(self):
+        layout = Layout(REPO_ROOT, config="diagnostic")
+        self.assertEqual(layout.config, "diagnostic")
+        self.assertEqual(layout.native.name, "ps2recomp")
 
 
 if __name__ == "__main__":
