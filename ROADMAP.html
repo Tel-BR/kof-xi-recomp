@@ -1020,15 +1020,17 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "status": "ready",
       "kind": "Funcionalidade",
       "uses": "launcher",
-      "short": "Importar personalização",
-      "pt": "Importar uma personalização externa verificada",
-      "en": "Import a verified external character customization",
-      "summary": "O jogador importa uma personalização suportada e a vê no personagem certo, na seleção e na luta.",
+      "short": "Color Studio externo",
+      "pt": "Ferramenta externa de Color Edit e suite de personalização",
+      "en": "External Color Studio tool and native customization suite",
+      "summary": "O jogador extrai, edita paletas nativas com controles harmônicos, gerencia biblioteca de temas e aplica nos 2 slots do save nativo.",
       "todo": [
-        "Documentar o formato suportado e a persistência após reiniciar",
-        "Rejeitar arquivos ruins sem corromper saves; checar efeito no rollback"
+        "Extrair e editar paletas de 256 cores respeitando as rampas originais do jogo",
+        "Controles harmônicos multi-cor (Harmonic Hue Shift), conta-gotas e swatches",
+        "Biblioteca de temas ilimitados com atribuição aos Slots 1 e 2 do save",
+        "Importação/exportação (.kofcol, .act) e injeção persistente no BASLUS-21687SYS"
       ],
-      "prompt": "/implement #24\n\nGoal: import one verified external customization; visible in character select and a fight.\nDone when: format documented, persists after restart, malformed files rejected without corrupting saves; rollback impact checked."
+      "prompt": "/implement #24\n\nGoal: external Color Studio tool and native customization suite.\nDone when: extracts from save, edits 256-color ramps with harmonic hue shift, manages unlimited theme library with Slot 1/2 assignment, imports/exports .kofcol/.act, and injects into native save with auto-checksum."
     },
     {
       "n": "25",
