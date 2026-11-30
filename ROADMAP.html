@@ -323,8 +323,6 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
     }
   ],
   "priority": [
-    "18",
-    "16",
     "8",
     "9",
     "7",
@@ -785,17 +783,15 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "lane": "fight",
       "col": 1,
       "row": 0.78,
-      "status": "review",
+      "status": "done",
       "kind": "Correção",
       "uses": "runtime",
       "short": "Fundo 3D do menu",
       "pt": "Elementos 3D do fundo do menu iguais ao console",
       "en": "Restore the main menu's 3D background elements to console parity",
-      "summary": "Ordem de camadas e fase da paleta do menu principal corrigidas com limit24BitDepth: 2 (PrioritizeLower) no pcsx2gs. O anel de texto do emblema 3D agora fica visível à frente do leque (0 pixels sobrepostos, comparado a 10 no defeito anterior). Verificado contra a captura do PCSX2 via check_menu_parity.py.",
-      "todo": [
-        "Validação final e aceitação pelo dono"
-      ],
+      "summary": "Ordem de camadas e fase da paleta do menu principal corrigidas com limit24BitDepth: 2 (PrioritizeLower) no pcsx2gs. O anel de texto do emblema 3D agora fica visível à frente do leque (0 pixels sobrepostos, comparado a 10 no defeito anterior). Validado e aceito pelo dono.",
       "done": [
+        "Validado e aceito pelo dono: ordem de camadas e texto do menu principal corrigidos",
         "Verificação em malha fechada via tools/runtime/check_menu_parity.py contra captura do emulador de referência",
         "Causa raiz isolada: quantização float32 em profundidades de 32 bits (0xFFFF8xxx) causava empate no teste GEQUAL a favor do leque desenhado por último",
         "Correção aplicada no pcsx2gs (Bridge.cpp e Pcsx2ConfigGS.cpp): UserHacks_Limit24BitDepth = PrioritizeLower (m_v.XYZ.Z &= 0x00FFFFFF), espelhando o GameIndex.yaml do PCSX2",
@@ -811,8 +807,7 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "docs": [
         "docs/wayfinder/base-to-playable-fight/research/rotating-layer-root-cause.md",
         "docs/wayfinder/base-to-playable-fight/research/menu-background-parity.md"
-      ],
-      "prompt": "/implement #16\n\nGoal: one command, one green/red verdict for the playable loop: flow, visuals, audio, performance.\nFirst: reconcile the gate with the owner update of 2026-11-26 (#14/#15 closed by acceptance) and report what it truly tests.\nContext: docs/agents/menu-input-loop.md\nDone when: the gate runs locally on my disc and the green run is logged."
+      ]
     },
     {
       "n": "5",
