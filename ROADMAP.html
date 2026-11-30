@@ -915,23 +915,33 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "lane": "native",
       "col": 5,
       "row": 0,
-      "status": "spec",
+      "status": "ready",
       "kind": "Spec",
       "uses": "docs",
       "short": "Spec do launcher",
       "pt": "Spec: launcher nativo, apresentação inicial e personalização",
       "en": "Spec: Native launcher, startup presentation and customization",
-      "summary": "Spec-mãe do Marco 3. O desenho exato do launcher e o escopo do Color Edit continuam em aberto.",
+      "summary": "Spec-mãe do Marco 3. Desenho do launcher, armazenamento no game.ini, input e escopo de Color Edit definidos na ADR-0007.",
+      "done": [
+        "Decisão da forma do launcher (.exe em C++ nativo desacoplado)",
+        "Armazenamento de configurações unificado no game.ini",
+        "Transporte híbrido de opções (declarativo + flags CLI)",
+        "Mapeamento de controles via SDL_GameController normalizado para rollback",
+        "Pulo do aviso de save com reexibição em caso de erro",
+        "Quatro opções de margens widescreen (incluindo esticar 16:9)",
+        "Delimitação do escopo de Color Edit nas paletas nativas do PS2"
+      ],
       "todo": [
-        "Decidir o desenho do launcher: forma, onde guardar as configurações, como as opções chegam ao runtime"
+        "Acompanhar a implementação das fatias do Marco 3 (#20 a #28) conforme a ADR-0007"
       ],
       "docs": [
+        "docs/adr/0007-native-launcher-architecture.md",
         "docs/agents/native-experience-spec-draft.md",
         "docs/agents/native-launcher-and-boot.md",
         "docs/agents/release-readiness-review.md"
       ],
-      "prompt": "/grill-with-docs #19\n\nSettle the open launcher design: shape, settings storage, how options reach the runtime.\nUse GLOSSARY.md vocabulary; record hard-to-reverse choices as ADRs.\nPresent each option with causes and consequences in plain Portuguese; ask with the interactive question tool.",
-      "interactive": true
+      "prompt": "/implement #22\n\nImplement persistent controls and settings loading in the launcher track according to ADR-0007.",
+      "interactive": false
     },
     {
       "n": "20",
@@ -1855,6 +1865,14 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "t": "Atualizar o painel do roadmap antes de todo commit",
       "file": "docs/adr/0006-update-roadmap-before-commit.md",
       "issues": []
+    },
+    {
+      "id": "0007",
+      "t": "Arquitetura do launcher nativo e transporte de configurações",
+      "file": "docs/adr/0007-native-launcher-architecture.md",
+      "issues": [
+        "19"
+      ]
     }
   ]
 }

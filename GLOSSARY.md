@@ -78,3 +78,9 @@ The hashes the Reference Emulator produced at marked frames of a Reference Scena
 _Avoid_: golden file, snapshot
 
 _PT-BR — **Tabela de referência**: os hashes que o emulador de referência produziu em quadros marcados de um cenário de referência, junto com a versão do emulador e o BIOS usados; não contém dados do jogo, então pode ficar no git._
+
+**Native Launcher**:
+The graphical executable provided to the player to configure display, audio, control bindings and startup preferences before launching the native port.
+_Avoid_: bootstrapper, config utility, loader
+
+_PT-BR — **Launcher nativo**: o executável gráfico fornecido ao jogador para configurar vídeo, áudio, mapeamento de controles e preferências de inicialização antes de abrir o port nativo._
