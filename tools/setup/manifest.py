@@ -24,6 +24,7 @@ PATCH_ORDER = (
     "libvu0-matrix-and-vf0",
     "limit-24bit-depth",
     "gs-display-and-trace",
+    "field-mode-display",
 )
 
 

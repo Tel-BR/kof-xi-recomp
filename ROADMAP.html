@@ -947,18 +947,26 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "lane": "native",
       "col": 5,
       "row": 1,
-      "status": "ready",
+      "status": "review",
       "kind": "Correção",
       "uses": "runtime",
-      "short": "Logos SNK/ADK",
+      "short": "Logos SNK/ADX",
       "pt": "Restaurar os logos SNK e ADK da abertura",
       "en": "Restore the SNK and ADK startup logos",
-      "summary": "Você relatou os logos distorcidos e desenhados baixo demais.",
+      "summary": "Corrigido e conferido por você na tela em 30/11. Os logos usam modo field (buffers de 640x224): o runtime mostrava só a metade de cima, esticada, porque usava DH = h-1 onde a libgraph do jogo usa 2h-1, e somava duas vezes o deslocamento X/Y. Depois disso o logo tremia uma linha a cada campo: o meio pixel que o jogo põe no campo ímpar, pensado para TV entrelaçada, não era desfeito na imagem progressiva. A tela de autosave (modo frame) não passa por isso.",
       "todo": [
-        "Comparar a janela nativa com o Emulador de Referência nas duas telas",
-        "Corrigir as diferenças confirmadas sem distribuir capturas"
+        "Fechar a issue no GitHub depois da sua aprovação"
       ],
-      "prompt": "/diagnosing-bugs #20\n\nBug: SNK and ADK startup logos are distorted and drawn too low.\nLoop first: native window vs the Reference Emulator on the same frame.\nCaptures stay in private/."
+      "prompt": "/triage #20\n\nOwner confirmed on screen (2026-11-30) that the SNK and ADX logos match the Reference Emulator and no longer shake.\nCheck: evidence commit and the field-mode-display patch; close the issue if accepted.",
+      "done": [
+        "Janela nativa comparada com o Emulador de Referência nas duas telas: posição, altura e proporção batem",
+        "Altura em modo field como a libgraph do jogo (DH = 2h-1) e DX/DY a partir de 0",
+        "Tremor: meio pixel do campo ímpar removido quando a saída é progressiva; SNK, ADX e autosave firmes campo a campo",
+        "Testes de regressão no ps2x_tests e patch ps2recomp-fixer-field-mode-display.patch"
+      ],
+      "docs": [
+        "tools/runtime/patches/ps2recomp-fixer-field-mode-display.patch"
+      ]
     },
     {
       "n": "21",

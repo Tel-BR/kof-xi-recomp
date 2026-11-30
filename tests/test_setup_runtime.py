@@ -95,7 +95,8 @@ class ManifestTests(unittest.TestCase):
 
     def test_display_fix_patch_follows_the_patches_it_builds_on(self):
         order = list(manifest.PATCH_ORDER)
-        self.assertEqual(order[-1], "gs-display-and-trace")
+        # field-mode-display (#20) edits the libgraph display stubs that gs-display-and-trace sets up.
+        self.assertEqual(order[-2:], ["gs-display-and-trace", "field-mode-display"])
 
     def test_fixer_is_pinned_to_a_full_commit(self):
         self.assertRegex(manifest.FIXER_COMMIT, r"^[0-9a-f]{40}$")

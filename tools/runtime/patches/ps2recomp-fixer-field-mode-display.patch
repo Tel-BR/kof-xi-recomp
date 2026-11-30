@@ -1,0 +1,242 @@
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/include/runtime/gs/gs_frontend.h b/third_party/src/PS2Recomp/ps2xRuntime/include/runtime/gs/gs_frontend.h
+index 4c3f641..3c20c15 100644
+--- a/third_party/src/PS2Recomp/ps2xRuntime/include/runtime/gs/gs_frontend.h
++++ b/third_party/src/PS2Recomp/ps2xRuntime/include/runtime/gs/gs_frontend.h
+@@ -123,6 +123,10 @@ public:
+     {
+         return m_ctx[(index != 0) ? 1 : 0].frame;
+     }
++    const GSXYOffsetReg &getContextXYOffset(int index) const
++    {
++        return m_ctx[(index != 0) ? 1 : 0].xyoffset;
++    }
+     GSDebugSnapshot getDebugSnapshot() const;
+     std::vector<GSDebugHistoryEntry> getDebugHistory() const;
+     void clearDebugHistory();
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/GS.cpp b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/GS.cpp
+index 4b2d328..f71596a 100644
+--- a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/GS.cpp
++++ b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/GS.cpp
+@@ -938,6 +938,30 @@ namespace ps2_stubs
+         setReturnS32(ctx, 0);
+     }
+ 
++    // [KOF XI #20] DISPLAY.DH as libgraph's sceGsSetDefDispEnv computes it (the game's copy is at 0x1004E8): in
++    // interlaced field mode (SMODE2 INT=1, FFMD=1) every buffer line is shown in both fields, so the picture spans
++    // 2h raster lines; frame mode and progressive output span h. With h-1 in field mode only the top half of the
++    // 640x224 SNK and ADX startup logo buffers reached the screen, stretched to full height and drawn too low.
++    static uint32_t libgraphDisplayHeight(uint32_t h)
++    {
++        const bool fieldMode = (g_gparam.interlace & 0x1u) != 0u && (g_gparam.ffmode & 0x1u) != 0u;
++        return fieldMode ? 2u * h - 1u : h - 1u;
++    }
++
++    // [KOF XI #20] In interlaced field mode the game draws the odd field's buffer half a pixel lower (XYOFFSET OFY
++    // + 8 in 12.4, as libgraph's sceGsSetHalfOffset does) so that a TV weaves the two fields. The port presents each
++    // field as a progressive picture (SYNCV is left non-interlaced, see GsSetCrt), so that half pixel became a
++    // one-line jump every field and the SNK and ADX startup logos shook. Drop it, as DoD's fixFieldOffsets did,
++    // unless the GS is told the output is interlaced (DOD_GS_SYNCV=1), where PCSX2's deinterlacer expects it.
++    static void removeFieldHalfOffset(PS2Runtime *runtime, const GsDispEnvMem &disp, GsRegPairMem &xyoffset)
++    {
++        const bool fieldMode = (disp.smode2 & 0x3ull) == 0x3ull;
++        const bool gsInterlaced = runtime && (runtime->memory().gs().syncv & 0x1ull) != 0ull;
++        const uint64_t ofy = (xyoffset.value >> 32) & 0xFFFFull;
++        if (fieldMode && !gsInterlaced && (ofy & 0xFull) == 0x8ull)
++            xyoffset.value -= 0x8ull << 32;
++    }
++
+     void sceGsSetDefDBuffDc(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+     {
+         const uint32_t envAddr = getRegU32(ctx, 4);
+@@ -963,7 +987,9 @@ namespace ps2_stubs
+         const uint64_t smode2 =
+             (static_cast<uint64_t>(g_gparam.interlace & 0x1u) << 0) |
+             (static_cast<uint64_t>(g_gparam.ffmode & 0x1u) << 1);
+-        const uint64_t display = makeDisplay(636u, 32u, 0u, 0u, w - 1u, h - 1u);
++        // libgraph's sceGsSetDefDBuff calls sceGsSetDefDispEnv(..., w, h, 0, 0): DISPLAY in pixels from DX/DY 0, which
++        // KOF_GS_DISPFIX turns into NTSC video clocks. 636/32 here were added twice (DX 3180, DY 82). [KOF XI #20]
++        const uint64_t display = makeDisplay(0u, 0u, 0u, 0u, w - 1u, libgraphDisplayHeight(h));
+ 
+         const int32_t drawWidth = static_cast<int32_t>(w);
+         const int32_t drawHeight = static_cast<int32_t>(h);
+@@ -1036,7 +1062,9 @@ namespace ps2_stubs
+         const uint64_t smode2 =
+             (static_cast<uint64_t>(g_gparam.interlace & 0x1u) << 0) |
+             (static_cast<uint64_t>(g_gparam.ffmode & 0x1u) << 1);
+-        const uint64_t display = makeDisplay(636u, 32u, 0u, 0u, w - 1u, h - 1u);
++        // libgraph's sceGsSetDefDBuff calls sceGsSetDefDispEnv(..., w, h, 0, 0): DISPLAY in pixels from DX/DY 0, which
++        // KOF_GS_DISPFIX turns into NTSC video clocks. 636/32 here were added twice (DX 3180, DY 82). [KOF XI #20]
++        const uint64_t display = makeDisplay(0u, 0u, 0u, 0u, w - 1u, libgraphDisplayHeight(h));
+ 
+         const int32_t drawWidth = static_cast<int32_t>(w);
+         const int32_t drawHeight = static_cast<int32_t>(h);
+@@ -1104,7 +1132,7 @@ namespace ps2_stubs
+ 
+         uint32_t fbw = (w + 63) / 64;
+         uint64_t dispfb = makeDispFb(0, fbw, psm, 0, 0);
+-        uint64_t display = makeDisplay(dx, dy, 0, 0, w - 1, h - 1);
++        uint64_t display = makeDisplay(dx, dy, 0, 0, w - 1, libgraphDisplayHeight(h));
+ 
+         writeGsDispEnv(rdram, envAddr, display, dispfb);
+         setReturnS32(ctx, 0);
+@@ -1290,14 +1318,9 @@ namespace ps2_stubs
+         }
+ 
+         applyGsDispEnv(runtime, db.disp[which]);
+-        if (which == 0u)
+-        {
+-            submitDrawEnvironment(runtime, reinterpret_cast<const GsRegPairMem *>(&db.draw0), 8u);
+-        }
+-        else
+-        {
+-            submitDrawEnvironment(runtime, reinterpret_cast<const GsRegPairMem *>(&db.draw1), 8u);
+-        }
++        GsDrawEnv1Mem draw = (which == 0u) ? db.draw0 : db.draw1;
++        removeFieldHalfOffset(runtime, db.disp[which], draw.xyoffset1);
++        submitDrawEnvironment(runtime, reinterpret_cast<const GsRegPairMem *>(&draw), 8u);
+         // libgraph sends the tag's whole A+D list: the drawing environment, then the
+         // clear sprite that sceGsSetDefDBuff seeded when asked to clear.
+         applyGsClearPacket(runtime, (which == 0u) ? db.clear0 : db.clear1);
+diff --git a/third_party/src/PS2Recomp/ps2xTest/src/ps2_gs_tests.cpp b/third_party/src/PS2Recomp/ps2xTest/src/ps2_gs_tests.cpp
+index b957971..ed8f0aa 100644
+--- a/third_party/src/PS2Recomp/ps2xTest/src/ps2_gs_tests.cpp
++++ b/third_party/src/PS2Recomp/ps2xTest/src/ps2_gs_tests.cpp
+@@ -535,7 +535,16 @@ void register_ps2_gs_tests()
+             constexpr uint32_t kXYOffset1Offset = kDraw01Offset + 0x20u;
+             constexpr uint32_t kXYOffset1AddrOffset = kDraw01Offset + 0x28u;
+ 
+-            R5900Context ctx{};
++                        // DH depends on the video mode (field mode doubles it, as libgraph does), and the mode is global
++            // state left by earlier tests: set interlaced frame mode explicitly. [KOF XI #20]
++            R5900Context reset{};
++            setRegU32(reset, 4, 0u);
++            setRegU32(reset, 5, 1u);
++            setRegU32(reset, 6, 2u);
++            setRegU32(reset, 7, 0u);
++            ps2_stubs::sceGsResetGraph(rdram.data(), &reset, &runtime);
++
++R5900Context ctx{};
+             setRegU32(ctx, 4, kEnvAddr);
+             setRegU32(ctx, 5, 0u);
+             setRegU32(ctx, 6, 640u);
+@@ -583,6 +592,120 @@ void register_ps2_gs_tests()
+                      "sceGsSwapDBuffDc should preserve the display width from the seeded env");
+         });
+ 
++        tc.Run("libgraph display envs cover both fields in interlaced field mode and start at DX/DY 0", [](TestCase &t)
++        {
++            // KOF XI #20: the SNK and ADX startup logos use 640x224 buffers in interlaced field mode. The game's own
++            // sceGsSetDefDispEnv sets DH = 2h-1 there (h-1 in frame mode) and sceGsSetDefDBuff passes dx = dy = 0.
++            PS2Runtime runtime;
++            t.IsTrue(runtime.memory().initialize(), "runtime memory initialize should succeed");
++            std::vector<uint8_t> rdram(PS2_RAM_SIZE, 0u);
++            constexpr uint32_t kEnvAddr = 0x4000u;
++            constexpr uint32_t kDispEnvSize = 40u;
++            constexpr uint32_t kDisplayOffset = 24u;
++            auto displayAt = [&](uint32_t addr)
++            {
++                uint64_t display = 0u;
++                std::memcpy(&display, rdram.data() + addr, sizeof(display));
++                return display;
++            };
++            auto resetGraph = [&](uint32_t ffmode)
++            {
++                R5900Context reset{};
++                setRegU32(reset, 4, 0u);
++                setRegU32(reset, 5, 1u); // interlace
++                setRegU32(reset, 6, 2u); // NTSC
++                setRegU32(reset, 7, ffmode);
++                ps2_stubs::sceGsResetGraph(rdram.data(), &reset, &runtime);
++            };
++            auto callWithSize = [&](void (*stub)(uint8_t *, R5900Context *, PS2Runtime *), uint32_t h)
++            {
++                R5900Context ctx{};
++                setRegU32(ctx, 4, kEnvAddr);
++                setRegU32(ctx, 5, 0u);
++                setRegU32(ctx, 6, 640u);
++                setRegU32(ctx, 7, h);
++                stub(rdram.data(), &ctx, &runtime);
++            };
++
++            resetGraph(1u); // field mode
++            for (auto stub : {&ps2_stubs::sceGsSetDefDBuff, &ps2_stubs::sceGsSetDefDBuffDc})
++            {
++                callWithSize(stub, 224u);
++                for (uint32_t i = 0; i < 2u; ++i)
++                {
++                    const uint64_t display = displayAt(kEnvAddr + i * kDispEnvSize + kDisplayOffset);
++                    t.Equals((display >> 44) & 0x7FFull, 447ull, "field mode: DH should span 2h lines (2h-1)");
++                    t.Equals(display & 0xFFFull, 0ull, "dbuff display env should start at DX 0");
++                    t.Equals((display >> 12) & 0x7FFull, 0ull, "dbuff display env should start at DY 0");
++                }
++            }
++            callWithSize(&ps2_stubs::sceGsSetDefDispEnv, 224u);
++            t.Equals((displayAt(kEnvAddr + kDisplayOffset) >> 44) & 0x7FFull, 447ull,
++                     "sceGsSetDefDispEnv field mode: DH should span 2h lines (2h-1)");
++
++            resetGraph(0u); // frame mode keeps one buffer line per raster line
++            callWithSize(&ps2_stubs::sceGsSetDefDBuff, 448u);
++            t.Equals((displayAt(kEnvAddr + kDisplayOffset) >> 44) & 0x7FFull, 447ull, "frame mode: DH should be h-1");
++            callWithSize(&ps2_stubs::sceGsSetDefDispEnv, 448u);
++            t.Equals((displayAt(kEnvAddr + kDisplayOffset) >> 44) & 0x7FFull, 447ull,
++                     "sceGsSetDefDispEnv frame mode: DH should be h-1");
++        });
++
++        tc.Run("sceGsSwapDBuff drops the odd field's half-pixel offset when fields are shown progressive", [](TestCase &t)
++        {
++            // KOF XI #20: in field mode the game adds 8 (half a pixel in 12.4) to one draw env's OFY, as
++            // sceGsSetHalfOffset does for a TV. Shown progressive (SYNCV not interlaced) it made the logos jump a line.
++            PS2Runtime runtime;
++            t.IsTrue(runtime.memory().initialize(), "runtime memory initialize should succeed");
++            std::vector<uint8_t> rdram(PS2_RAM_SIZE, 0u);
++            constexpr uint32_t kEnvAddr = 0x4000u;
++            constexpr uint32_t kDraw0XYOffsetValue = 0x50u + 0x10u + 0x20u; // disp[2] (80) + giftag0 (16) + 2 pairs
++
++            auto setup = [&](uint32_t ffmode, uint64_t syncv)
++            {
++                R5900Context reset{};
++                setRegU32(reset, 4, 0u);
++                setRegU32(reset, 5, 1u);
++                setRegU32(reset, 6, 2u);
++                setRegU32(reset, 7, ffmode);
++                ps2_stubs::sceGsResetGraph(rdram.data(), &reset, &runtime);
++                runtime.memory().gs().syncv = syncv;
++                R5900Context ctx{};
++                setRegU32(ctx, 4, kEnvAddr);
++                setRegU32(ctx, 5, 0u);
++                setRegU32(ctx, 6, 640u);
++                setRegU32(ctx, 7, 224u);
++                setRegU32(ctx, 10, 1u); // clear, so both draw envs carry the clear sprite like KOF XI's
++                ps2_stubs::sceGsSetDefDBuff(rdram.data(), &ctx, &runtime);
++                uint64_t xy = 0u;
++                std::memcpy(&xy, rdram.data() + kEnvAddr + kDraw0XYOffsetValue, sizeof(xy));
++                return xy;
++            };
++            auto swapOfy = [&](uint32_t which)
++            {
++                R5900Context ctx{};
++                setRegU32(ctx, 4, kEnvAddr);
++                setRegU32(ctx, 5, which);
++                ps2_stubs::sceGsSwapDBuff(rdram.data(), &ctx, &runtime);
++                return static_cast<uint32_t>(runtime.gs().getContextXYOffset(0).ofy);
++            };
++
++            const uint64_t base = setup(1u, 0u);
++            const uint64_t half = base + (0x8ull << 32);
++            std::memcpy(rdram.data() + kEnvAddr + kDraw0XYOffsetValue, &half, sizeof(half));
++            const uint32_t baseOfy = static_cast<uint32_t>((base >> 32) & 0xFFFFu);
++            t.Equals(swapOfy(0u), baseOfy, "field mode, progressive output: the half-pixel OFY offset is dropped");
++            t.Equals(swapOfy(1u), baseOfy, "field mode, progressive output: the other field keeps its OFY");
++
++            setup(1u, 0x00C7800601A01801ull); // BIOS SYNCV, interlaced: PCSX2 deinterlaces, keep the game's offset
++            std::memcpy(rdram.data() + kEnvAddr + kDraw0XYOffsetValue, &half, sizeof(half));
++            t.Equals(swapOfy(0u), baseOfy + 8u, "interlaced GS output keeps the half-pixel offset");
++
++            setup(0u, 0u); // frame mode: never touched
++            std::memcpy(rdram.data() + kEnvAddr + kDraw0XYOffsetValue, &half, sizeof(half));
++            t.Equals(swapOfy(0u), baseOfy + 8u, "frame mode keeps the draw env's OFY as the game wrote it");
++        });
++
+         tc.Run("sceGsSetDefDBuffDc seeds a clear packet and swap clears the draw buffer", [](TestCase &t)
+         {
+             PS2Runtime runtime;
