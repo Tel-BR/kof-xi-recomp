@@ -1,0 +1,39 @@
+diff --git a/third_party/src/pcsx2gs/pcsx2-gs/compat/Bridge.cpp b/third_party/src/pcsx2gs/pcsx2-gs/compat/Bridge.cpp
+index 39270f4..07d4f7a 100644
+--- a/third_party/src/pcsx2gs/pcsx2-gs/compat/Bridge.cpp
++++ b/third_party/src/pcsx2gs/pcsx2-gs/compat/Bridge.cpp
+@@ -79,8 +79,11 @@ namespace
+     // game database, GameIndex.yaml. The GS has no serial to look up, so a port passes its game's entry through the
+     // options string ("blending=2;half_pixel_offset=5;native_scaling=2;bilinear_upscale=2", see ApplyOptions); with
+     // none, PCSX2's defaults apply. Nothing game specific is fixed here.
+-    void ApplyGameFixes(Pcsx2Config::GSOptions &)
++    void ApplyGameFixes(Pcsx2Config::GSOptions &options)
+     {
++        // [KOF XI ticket 18] GameIndex.yaml limit24BitDepth: 2 (PrioritizeLower).
++        // Resolves 32-bit depth tie-breaking under float32 depth buffer for rotating fan and text ring.
++        options.UserHacks_Limit24BitDepth = GSLimit24BitDepth::PrioritizeLower;
+     }
+ 
+     // Pcsx2GsOpenParams::options: "key=value;key=value".
+@@ -199,6 +202,8 @@ namespace
+                 options.UserHacks_TCOffsetY = value;
+             else if (key == "autoflush")
+                 options.UserHacks_AutoFlush = static_cast<GSHWAutoFlushLevel>(std::clamp(value, 0, 2));
++            else if (key == "limit_24bit_depth" || key == "limit24BitDepth")
++                options.UserHacks_Limit24BitDepth = static_cast<GSLimit24BitDepth>(std::clamp(value, 0, 2));
+             // [DoD] adapter: the GPU that renders, by its DXGI name ("Name (2)" for a second identical card), written by
+             // the launcher (画面设置 → 显卡); empty or auto, or a GPU that is gone = auto: the Windows graphics setting
+             // for dod.exe if any, else the high-performance GPU (D3D::GetAdapterByName).
+diff --git a/third_party/src/pcsx2gs/pcsx2-gs/compat/Pcsx2ConfigGS.cpp b/third_party/src/pcsx2gs/pcsx2-gs/compat/Pcsx2ConfigGS.cpp
+index c5f79d9..3881f5d 100644
+--- a/third_party/src/pcsx2gs/pcsx2-gs/compat/Pcsx2ConfigGS.cpp
++++ b/third_party/src/pcsx2gs/pcsx2-gs/compat/Pcsx2ConfigGS.cpp
+@@ -215,7 +215,7 @@ Pcsx2Config::GSOptions::GSOptions()
+ 	ManualUserHacks = false;
+ 	UserHacks_AlignSpriteX = false;
+ 	UserHacks_AutoFlush = GSHWAutoFlushLevel::Disabled;
+-	UserHacks_Limit24BitDepth = GSLimit24BitDepth::Disabled;
++	UserHacks_Limit24BitDepth = GSLimit24BitDepth::PrioritizeLower;
+ 	UserHacks_CPUFBConversion = false;
+ 	UserHacks_ReadTCOnClose = false;
+ 	UserHacks_DisableDepthSupport = false;
