@@ -808,16 +808,16 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "lane": "rollback",
       "col": 5,
       "row": 1,
-      "status": "review",
+      "status": "ready",
       "kind": "Verificação",
-      "uses": "docs",
+      "uses": "runtime",
       "short": "Oráculo vs PCSX2",
       "pt": "Oráculo de verificação: comparar o runtime atual com o PCSX2",
       "en": "Task 4: Seam 2 - Verification Oracle Test Harness with Replay Fidelity",
-      "summary": "O resultado de 21/11 (d4b3eaf) é anterior ao runtime GPU e não prova paridade. Reaberta em 26/11 para comparar o runtime atual com o Emulador de Referência por hash de estado ou quadro a quadro.",
+      "summary": "O resultado de 21/11 (d4b3eaf) é anterior ao runtime GPU e não prova paridade. Triada em 30/11 com especificação de comparação contra o PCSX2 (dump de EE RAM por VSync e harness do oráculo atualizado).",
       "todo": [
-        "Definir um método de comparação concreto para o runtime atual",
-        "Produzir evidência por hash de estado ou quadro a quadro"
+        "Adicionar suporte a dump de EE RAM no runner GPU (--dump-ram ao atingir --max-frames)",
+        "Atualizar tools/oracle/verification_oracle.py para o runner GPU atual e gerar a Tabela de Referência"
       ],
       "evidence": [
         "d4b3eaf · resultado antigo, só histórico"
@@ -825,7 +825,7 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "docs": [
         "docs/agents/gpu-runtime-milestone.md"
       ],
-      "prompt": "/triage #5\n\nQuestion: what does the current GPU runtime need to match PCSX2 by state hash or frame-exact comparison?\nNote: the d4b3eaf result predates the GPU runtime and is not evidence.\nOutput: an agent-ready brief with a concrete comparison method; then /implement."
+      "prompt": "/implement #5\n\nGoal: verification comparison between the current GPU runtime and PCSX2.\nDone when: the GPU runner accepts --dump-ram and exports 30,594,176 bytes at --max-frames; tools/oracle/verification_oracle.py drives the GPU runtime, compares state against a PCSX2 .p2s savestate, and tests pass.\nCoordinate: #6 (rollback memory regions), #16 (end-to-end gate)."
     },
     {
       "n": "6",
