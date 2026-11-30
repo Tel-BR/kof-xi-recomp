@@ -741,24 +741,23 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "lane": "fight",
       "col": 3,
       "row": 0.78,
-      "status": "ready",
+      "status": "done",
       "kind": "Portão",
       "uses": "runtime",
       "gate": true,
       "short": "Portão ponta a ponta",
       "pt": "Portão de ponta a ponta: fluxo jogável com imagem, som e desempenho",
       "en": "Gate the end-to-end playable loop up to fight preload with visuals and audio",
-      "summary": "Um único comando roda o fluxo jogável e dá um veredito verde ou vermelho. É o portão que libera os Marcos 2 e 3. Você pediu para reconciliar o que ele de fato testa, já que #14 e #15 foram fechadas por aceitação.",
-      "todo": [
-        "Reconciliar o portão com a sua decisão de 26/11",
-        "Um comando, um veredito: marcos de fluxo, imagem, métrica de áudio e desempenho",
-        "Documentar o que o portão realmente testa"
+      "summary": "Um único comando roda o fluxo jogável e dá um veredito verde ou vermelho. É o portão que libera os Marcos 2 e 3. Reconciliado com a decisão do dono de 26/11 (#14/#15 fechadas por aceitação).",
+      "done": [
+        "Reconciliado com a decisão do dono de 26/11",
+        "Um comando único (`tools/runtime/closed_loop.py`), um veredito verde com fluxo, imagem, áudio e desempenho",
+        "Documentado no docs/agents/menu-input-loop.md com execução verde local comprovada"
       ],
       "docs": [
         "docs/agents/menu-input-loop.md",
         "docs/agents/runtime-av-handoff.md"
-      ],
-      "prompt": "/implement #16\n\nGoal: one command, one green/red verdict for the playable loop: flow, visuals, audio, performance.\nFirst: reconcile the gate with the owner update of 2026-11-26 (#14/#15 closed by acceptance) and report what it truly tests.\nContext: docs/agents/menu-input-loop.md\nDone when: the gate runs locally on my disc and the green run is logged."
+      ]
     },
     {
       "n": "17",

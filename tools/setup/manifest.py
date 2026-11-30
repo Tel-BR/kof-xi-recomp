@@ -22,6 +22,7 @@ PATCH_ORDER = (
     "replay",
     "dma-scratchpad",
     "libvu0-matrix-and-vf0",
+    "limit-24bit-depth",
     "gs-display-and-trace",
 )
 

@@ -11,8 +11,8 @@ from tempfile import TemporaryDirectory
 import numpy as np
 
 from tools.runtime.closed_loop import (
-    AUDIO_RATE, MIX_HEADER_BYTES, ROWS, apply_fps_floor, audio_activity, median_fps,
-    menu_row, mode_screen_visible, title_score,
+    AUDIO_RATE, MIX_HEADER_BYTES, NUMPAD_VK, ROWS, VK, apply_fps_floor, audio_activity,
+    keys_from_ini, median_fps, menu_row, mode_screen_visible, title_score,
 )
 
 ORANGE = (240, 150, 60)
@@ -118,6 +118,40 @@ class TestAudioActivity(unittest.TestCase):
     def test_missing_capture_does_not_supply_audio_windows(self):
         with TemporaryDirectory() as directory:
             self.assertEqual(audio_activity(Path(directory) / "mix.wav", start_frame=0), (0, 0))
+
+
+class TestKeysFromIni(unittest.TestCase):
+
+    def test_fallback_when_file_missing(self):
+        self.assertEqual(keys_from_ini(None), VK)
+        self.assertEqual(keys_from_ini(Path("nonexistent_game.ini")), VK)
+
+    def test_parses_gpu_profile_numpad_keys(self):
+        with TemporaryDirectory() as directory:
+            ini_file = Path(directory) / "game.ini"
+            ini_file.write_text(
+                "key_up = 87, 32\n"
+                "key_down = 83, 264\n"
+                "key_cross = 321, 49\n"
+                "key_start = 334, 257\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(
+                keys_from_ini(ini_file),
+                {"START": 0x0D, "CROSS": 0x61, "UP": 0x20, "DOWN": 0x28},
+            )
+
+    def test_parses_default_arrow_keys(self):
+        with TemporaryDirectory() as directory:
+            ini_file = Path(directory) / "game.ini"
+            ini_file.write_text(
+                "key_up = 265, 87\n"
+                "key_down = 264, 83\n"
+                "key_cross = 88, 32\n"
+                "key_start = 257, 0\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(keys_from_ini(ini_file), VK)
 
 
 if __name__ == "__main__":

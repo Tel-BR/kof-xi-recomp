@@ -472,3 +472,58 @@ matches the reference; if a ring/fan tie ever shows, it is renderer depth precis
     `ps2xTest/ps2x_tests` or the new tests do not run.
 20. The 32-bit sign-branch defect only shows where a GPR holds a true 64-bit value (soft-double,
     `ld`/`dsubu` arithmetic); 32-bit results are sign-extended, so most of the 2,963 sites behaved.
+
+## Ticket 16 — end-to-end playable loop gate (2026-11-30)
+
+### Owner update reconciliation (2026-11-26)
+
+The original sequential chain envisioned extending the keyboard probe past `MODE_VISIBLE` with synthetic
+capture classifiers for trio selection, order confirmation, and preload (#13), stage background rendering (#14),
+and per-scene BGM activity gates (#15). On 2026-11-26, the owner updated the criteria:
+- **#13 (Trio selection, order confirm, fight preload)**: closed by owner direction via acceptance of the
+  Reference Scenario replay recording (`docs/agents/gpu-runtime-milestone.md`).
+- **#14 (Stage background and opening movie rendering)**: closed by owner direction accepting current visuals
+  (startup logo visibility tracked separately in #20).
+- **#15 (Continuous BGM and clean SFX)**: closed by owner direction accepting current audio (47/47 active mixer
+  seconds measured on the closed-loop mixer, PCSX2 correlation 0.985–0.990, owner listening confirmation).
+- **#17 (Complete fight by keyboard)**: closed by owner direction, with a physical-joystick Complete Fight tracked in #10.
+
+### What the gate truly tests
+
+The single gate command (`python tools/runtime/closed_loop.py`) runs unattended with the window unfocused and
+evaluates the playable loop across all four operational dimensions:
+
+1. **Interactive flow (End-to-End Keyboard Navigation)**:
+   - Cold boots the GPU runner (`ps2EntryRunner.exe`) via `WM_KEYDOWN`/`WM_KEYUP` message posting.
+   - Waits for visual evidence at each milestone before posting inputs (no host-time guessing).
+   - Resolves key mappings dynamically from `game.ini` (e.g. Space/WASD, Numpad, or arrow keys with extended bit 24).
+   - Drives Title -> START retry -> MAIN MENU (ARCADE) -> NAV Down (TEAM) -> NAV Up (ARCADE) -> Confirm (CROSS) -> Leave Menu -> Mode screen.
+2. **Visuals (Visual Evidence & Screen Classifiers)**:
+   - `TITLE`: green logo mask IoU ≥ 0.70 against reference capture and Start prompt visible.
+   - `MENU` / `NAV`: orange header box > 2,500 px, highlighted row band > 300 px (ARCADE and TEAM).
+   - `MODE_VISIBLE`: screen after CROSS renders lit (fraction > 0.50) and colourful (saturation > 0.05) for 3 consecutive captures (`mode_visible.png`), proving character select renders and `MODE_BLACK` remains fixed.
+3. **Audio (Mixer Activity & CRI ADX Health)**:
+   - Enabled by default (`--no-audio` to skip).
+   - Captures SPU2 mixer output to `mix.wav`.
+   - Requires ≥ 85% of 1-second windows from menu entry through 12 s of mode entry to exceed RMS > 150.
+   - Asserts that no CRI ADX stream creation errors occurred in stderr (`can't create PSM|PSMTBF_Create fails`).
+4. **Performance (Frame-Rate Floor)**:
+   - Tracks internal EE execution frame rate from stderr `[fps]`.
+   - Requires median FPS after field 900 to stay at or above 45.0 game frames/s (under 0.25 s frame capture load).
+
+**Verdict & Exit Code**:
+- Single verdict line: `GREEN title+menu+nav+mode_visible+audio` or `RED <milestone> ...`.
+- Exit code: 0 on green, 1 on red, 2 on setup error.
+
+### Verification run log
+
+| Run (`private/scratch/diag/`) | Result | Lesson |
+|---|---|---|
+| `loop_pdezwhz0` | RED NAV: Up did not return to ARCADE; fps 53.5, audio 100.0% (11/11 s) | Runner's Release `game.ini` bound `key_up = 87, 32` (W and Space) without arrow up 265; posted arrow key was unmapped (`code=265 mapped=0000`). |
+| `loop_m7j2wq4u` (`--numpad`) | **GREEN title+menu+nav+mode_visible+audio**, fps 53.1, audio 100.0% (17/17 s) | Verification of GPU profile keys (Space/S/KP1/KP+); title `present_229`, menu `present_243`, down `present_247`, up `present_251`, leave `present_257`, mode `present_263`. |
+| `loop__v4041p7` (default command `python tools/runtime/closed_loop.py`) | **GREEN title+menu+nav+mode_visible+audio**, fps 52.6, audio 100.0% (17/17 s) | Single command with auto-detected title reference, `game.ini` key parsing, and audio check by default; title `present_233`, menu `present_247`, down `present_252`, up `present_255`, leave `present_261`, mode `present_267`. |
+
+### Pitfalls (this ticket)
+
+21. `game.ini` key mappings override raylib defaults; when driving unattended keyboard probes, read `game.ini` or pass keys matching the configured profile so posted keys do not arrive unmapped (`mapped=0000`).
+22. The mixer audio metric requires full 1-second windows after menu entry plus 12 seconds post-mode screen; ensure the runner process remains alive during the audio measurement window before terminating.

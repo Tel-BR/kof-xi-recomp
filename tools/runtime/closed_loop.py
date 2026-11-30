@@ -12,12 +12,14 @@ interactive keyboard path is the one under test. Milestones, in order:
     MODE_VISIBLE Cross left the menu and the next screen (character select) renders lit and
                  colourful for several consecutive captures (issue #12; it used to stay black)
     FPS          the median internal rate after boot stays at or above --fps-floor
-    AUDIO        with --audio, at least 85% of mixer seconds from the main menu onward have
-                 RMS > 150, including 12 seconds of capture after mode entry
+    AUDIO        by default (--no-audio to skip), at least 85% of mixer seconds from the main
+                 menu onward have RMS > 150, including 12 seconds of capture after mode entry
 
-    python tools/runtime/closed_loop.py --title-reference private/scratch/diag/title_find/reference_title_at_dump.png
+Run with default arguments (auto-detects reference, executable and game.ini keys):
 
-The verdict line is `GREEN title+menu+nav+mode_visible` or `RED <milestone> ...` (`RED MODE_BLACK`
+    python tools/runtime/closed_loop.py
+
+The verdict line is `GREEN title+menu+nav+mode_visible+audio` or `RED <milestone> ...` (`RED MODE_BLACK`
 when the screen after the menu never lights up, as before the fix); exit code 0
 (green), 1 (red) or 2 (setup error). Captures, logs and the classified mode-screen frame stay in a
 run directory under private/ (default private/scratch/diag/loop_*). Do not type into the game
@@ -59,6 +61,61 @@ VK = {"START": 0x0D, "CROSS": 0x58, "UP": 0x26, "DOWN": 0x28}
 NUMPAD_VK = {"START": 0x6B, "CROSS": 0x61, "UP": 0x20, "DOWN": 0x53}
 EXTENDED_VK = {VK["UP"], VK["DOWN"]}  # arrows: without lParam bit 24 GLFW maps them to the numpad
 MODE_STREAK = 3
+DEFAULT_TITLE_REFERENCE = REPO / "private/scratch/diag/title_find/reference_title_at_dump.png"
+
+RAYLIB_TO_VK = {
+    257: 0x0D,  # Enter -> VK_RETURN
+    334: 0x6B,  # KP_ADD -> VK_ADD
+    32:  0x20,  # Space -> VK_SPACE
+    265: 0x26,  # Up arrow -> VK_UP
+    87:  0x57,  # W
+    264: 0x28,  # Down arrow -> VK_DOWN
+    83:  0x53,  # S
+    88:  0x58,  # X
+    321: 0x61,  # KP_1 -> VK_NUMPAD1
+    49:  0x31,  # '1'
+}
+
+
+def keys_from_ini(path):
+    """Resolve virtual keys from a runner game.ini or fall back to VK defaults."""
+    if not path or not Path(path).is_file():
+        return dict(VK)
+    bindings = dict(VK)
+    ini_keys = {"key_start": "START", "key_cross": "CROSS", "key_up": "UP", "key_down": "DOWN"}
+    preference = {
+        "START": [257, 334],
+        "CROSS": [88, 321, 49, 32],
+        "UP": [265, 32, 87],
+        "DOWN": [264, 83],
+    }
+    try:
+        content = Path(path).read_text(encoding="utf-8", errors="replace")
+        for line in content.splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            if "=" in line:
+                key, val = line.split("=", 1)
+                key = key.strip()
+                if key in ini_keys:
+                    btn = ini_keys[key]
+                    codes = [int(p.strip()) for p in val.split(",") if p.strip().isdigit()]
+                    chosen = None
+                    for pref in preference.get(btn, []):
+                        if pref in codes and pref in RAYLIB_TO_VK:
+                            chosen = RAYLIB_TO_VK[pref]
+                            break
+                    if chosen is None:
+                        for c in codes:
+                            if c in RAYLIB_TO_VK:
+                                chosen = RAYLIB_TO_VK[c]
+                                break
+                    if chosen is not None:
+                        bindings[btn] = chosen
+    except Exception:
+        return dict(VK)
+    return bindings
 
 
 def as_frame(image):
@@ -318,22 +375,29 @@ def run(executable, references, run_root, timeout, fps_floor=FPS_FLOOR, *, check
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--title-reference", type=Path, required=True,
-                    help="private capture of the reference title screen (game-derived, never committed)")
+    parser.add_argument("--title-reference", type=Path,
+                        default=DEFAULT_TITLE_REFERENCE if DEFAULT_TITLE_REFERENCE.is_file() else None,
+                        required=not DEFAULT_TITLE_REFERENCE.is_file(),
+                        help="private capture of the reference title screen (default: private/scratch/diag/title_find/reference_title_at_dump.png)")
     parser.add_argument("--executable", type=Path, default=RELEASE / "ps2EntryRunner.exe")
     parser.add_argument("--run-root", type=Path, default=REPO / "private/scratch/diag")
     parser.add_argument("--timeout", type=float, default=150)
     parser.add_argument("--fps-floor", type=float, default=FPS_FLOOR)
-    parser.add_argument("--audio", action="store_true",
-                        help="require at least 85%% active mixer audio from the menu through mode capture")
+    parser.add_argument("--audio", action=argparse.BooleanOptionalAction, default=True,
+                        help="require at least 85%% active mixer audio from the menu through mode capture (default: True, use --no-audio to skip)")
     parser.add_argument("--numpad", action="store_true",
-                        help="drive the GPU profile with numpad + and 1, S and Space")
+                        help="force the GPU profile keys with numpad + and 1, S and Space")
     args = parser.parse_args(argv)
     reference = Image.open(args.title_reference).convert("RGB")
     width, height = reference.size
     references = [as_frame(reference), as_frame(reference.crop((int(.035 * width), 0, int(.965 * width), height)))]
+    if args.numpad:
+        keys = NUMPAD_VK
+    else:
+        ini_path = args.executable.parent / "game.ini"
+        keys = keys_from_ini(ini_path) if ini_path.is_file() else VK
     code, _ = run(args.executable.resolve(), references, args.run_root, args.timeout, args.fps_floor,
-                  check_audio=args.audio, keys=NUMPAD_VK if args.numpad else VK)
+                  check_audio=args.audio, keys=keys)
     return code
 
 
