@@ -1160,23 +1160,27 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "lane": "rollback",
       "col": 5,
       "row": 3,
-      "status": "ready",
+      "status": "done",
       "kind": "Pesquisa",
       "uses": "docs",
       "short": "Pesquisa online",
       "pt": "Pesquisa de arquitetura online, matchmaking e transporte de netplay",
       "en": "Survey open-source matchmaking, lobby, and netplay transport architectures",
       "summary": "Avaliação de tecnologias de código aberto (Nakama matchmaker, GameNetworkingSockets, WebRTC, GekkoNet/GGPO) e recomendação de arquitetura online.",
-      "todo": [
-        "Avaliar Nakama (matchmaker, parties, RPCs) vs alternativas leves",
-        "Comparar transporte UDP e travessia NAT (GameNetworkingSockets, WebRTC, ENet)",
-        "Analisar integração de bibliotecas de rollback com transporte",
-        "Recomendar arquitetura online, hospedagem comunitária e licenças"
+      "done": [
+        "Nakama comparado com Colyseus e com um servidor de salas mínimo (licenças e custo de operar)",
+        "Transporte e travessia de NAT comparados: GameNetworkingSockets, libjuice, libdatachannel, ENet, coturn",
+        "Camadas de rollback comparadas quanto ao transporte: GGPO fixo no próprio socket; GekkoNet e GGRS aceitam transporte próprio",
+        "Recomendação: GekkoNet + libjuice (ICE) + coturn + servidor de salas mínimo; Nakama só se houver ranking e contas"
+      ],
+      "evidence": [
+        "Nota online-architecture-options.md com 49 fontes primárias; custo de relay e tamanho de pacote são premissas e precisam de medição"
       ],
       "docs": [
+        "docs/wayfinder/base-to-playable-fight/research/online-architecture-options.md",
         "docs/wayfinder/base-to-playable-fight/research/rollback-on-static-recomp.md"
       ],
-      "prompt": "/research #32\n\nSurvey open-source multiplayer infrastructure (Nakama matchmaker, GameNetworkingSockets/WebRTC/ENet transport, GekkoNet/GGPO session layers, licensing) and recommend an online architecture."
+      "prompt": null
     },
     {
       "n": "33",
