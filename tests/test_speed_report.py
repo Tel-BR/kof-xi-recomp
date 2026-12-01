@@ -68,5 +68,54 @@ class TestSummarize(unittest.TestCase):
         )
 
 
+def fps(field, fields_per_second, game_frames=29.9):
+    return (f"[fps] field {field}: {game_frames:.1f} game frames/s, {fields_per_second:.1f} fields/s, "
+            f"EE clock 294.9 MHz (real 294.9)\n")
+
+
+def fps_log(*rates):
+    return "".join(fps(300 * (i + 1), rate) for i, rate in enumerate(rates))
+
+
+class TestGpuFpsLines(unittest.TestCase):
+    """The GPU runner has no [heartbeat]; it prints "[fps] field N: ... F fields/s" on stderr every 300 fields."""
+
+    def test_median_comes_from_fields_per_second_after_the_warmup_intervals(self):
+        err = fps_log(3.0, 55.0, 59.9, 60.0, 60.1)
+        report = summarize("", err, skip_intervals=1)
+        self.assertEqual(report.in_game_seconds, 20)
+        self.assertEqual(report.median_vsyncs_per_second, 60)
+        self.assertEqual(report.verdict, "GREEN")
+
+    def test_a_slow_gpu_run_is_red(self):
+        report = summarize("", fps_log(2.0, 17.0, 18.0, 17.4), skip_intervals=1)
+        self.assertEqual(report.median_vsyncs_per_second, 17)
+        self.assertEqual(report.verdict, "RED")
+
+    def test_game_frames_do_not_count_as_speed(self):
+        # The game itself may draw 30 frames/s while the console runs at 60 fields/s.
+        err = fps(300, 60.0, game_frames=29.9) + fps(600, 59.9, game_frames=30.0)
+        self.assertEqual(summarize("", err, skip_intervals=0).median_vsyncs_per_second, 60)
+
+    def test_stdout_is_searched_too(self):
+        self.assertEqual(summarize(fps_log(60.0, 60.0), None, skip_intervals=0).median_vsyncs_per_second, 60)
+
+    def test_default_skips_two_boot_intervals(self):
+        report = summarize("", fps_log(0.0, 10.0, 60.0, 60.0, 60.0))
+        self.assertEqual(report.median_vsyncs_per_second, 60)
+        self.assertEqual(report.in_game_seconds, 15)
+
+    def test_heartbeat_lines_win_when_both_are_present(self):
+        out = log((0, 5), (26, 5), (52, 5))
+        self.assertEqual(summarize(out, fps_log(60.0) * 3).median_vsyncs_per_second, 26)
+
+    def test_no_fps_lines_and_no_heartbeat_is_no_data(self):
+        self.assertEqual(summarize("", "[vu1] microVU recompiler\n").verdict, "NO DATA")
+
+    def test_adx_failures_are_still_counted_with_fps_lines(self):
+        err = fps_log(60.0, 60.0) + "E0110120: ioprna_create_rmt: can't create PSM\n"
+        self.assertEqual(summarize("", err, skip_intervals=0).adx_output_failures, 1)
+
+
 if __name__ == "__main__":
     unittest.main()

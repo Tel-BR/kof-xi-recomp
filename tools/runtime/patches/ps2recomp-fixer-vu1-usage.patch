@@ -1,0 +1,190 @@
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/dod_vu1_usage.h b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/dod_vu1_usage.h
+new file mode 100644
+index 0000000..fd87593
+--- /dev/null
++++ b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/dod_vu1_usage.h
+@@ -0,0 +1,108 @@
++#pragma once
++// [KOF XI #8] VU1 usage counters. They only record: nothing here stops, delays or changes the game (owner decision,
++// 2026-11-30: the VU1 stays emulated by PCSX2's microVU through kzvu; no guard halts on VU1 use).
++//
++// What is counted (all since the process started):
++//   mpg_uploads / mpg_bytes   VIF1 MPG packets that copied microprogram code into VU1 code memory
++//   distinct_programs         distinct MPG uploads (same destination, size and FNV-1a of the bytes), first 32 are logged
++//   mscal / mscnt             VIF1 MSCAL / MSCNT starts (VU1 program runs), first 32 distinct start PCs are logged
++//   xgkick_packets/_bytes     XGKICK packets handed to the GIF as PATH1 (vu1=microvu or vu1=interp only)
++// A summary line "[vu1-usage] ..." goes to stderr every 10 s of host time, zeros included, so a run with no VU1 use
++// shows that explicitly.
++#include <array>
++#include <atomic>
++#include <chrono>
++#include <cstdint>
++#include <cstdio>
++
++namespace dodvu1
++{
++inline std::atomic<uint64_t> mpgUploads{0}, mpgBytes{0}, distinctPrograms{0}, mscalRuns{0}, mscntRuns{0},
++    xgkickPackets{0}, xgkickBytes{0};
++constexpr uint64_t kMaxLoggedPrograms = 32;
++constexpr uint32_t kReportEverySeconds = 10;
++
++inline uint64_t fnv1a(const uint8_t *data, uint32_t bytes)
++{
++    uint64_t hash = 1469598103934665603ull;
++    for (uint32_t i = 0; i < bytes; ++i)
++        hash = (hash ^ data[i]) * 1099511628211ull;
++    return hash;
++}
++
++// Called by the VIF1 interpreter after an MPG packet copied `bytes` of microcode to `destAddr` (byte address).
++inline void noteMpg(uint32_t destAddr, const uint8_t *code, uint32_t bytes)
++{
++    const uint64_t n = mpgUploads.fetch_add(1, std::memory_order_relaxed) + 1;
++    mpgBytes.fetch_add(bytes, std::memory_order_relaxed);
++    constexpr size_t kSlots = 256;
++    static std::array<std::atomic<uint64_t>, kSlots> seen{};
++    const uint64_t key = fnv1a(code, bytes) ^ (static_cast<uint64_t>(destAddr) << 40) ^ (static_cast<uint64_t>(bytes) << 20);
++    const uint64_t tag = key | 1u; // never 0, so an empty slot is distinguishable
++    for (size_t i = 0; i < kSlots; ++i)
++    {
++        std::atomic<uint64_t> &slot = seen[(key + i) % kSlots];
++        uint64_t expected = 0;
++        if (slot.compare_exchange_strong(expected, tag, std::memory_order_relaxed))
++        {
++            const uint64_t distinct = distinctPrograms.fetch_add(1, std::memory_order_relaxed) + 1;
++            if (distinct <= kMaxLoggedPrograms)
++                std::fprintf(stderr, "[vu1-usage] new microprogram #%llu (upload #%llu): dest=0x%X bytes=%u fnv1a=%016llx\n",
++                             static_cast<unsigned long long>(distinct), static_cast<unsigned long long>(n), destAddr,
++                             bytes, static_cast<unsigned long long>(fnv1a(code, bytes)));
++            return;
++        }
++        if (expected == tag)
++            return;
++    }
++}
++
++// MSCAL (startPC = its immediate) or MSCNT (mscnt = true) reached the VIF1 interpreter.
++inline void noteRun(uint32_t startPC, bool mscnt)
++{
++    (mscnt ? mscntRuns : mscalRuns).fetch_add(1, std::memory_order_relaxed);
++    static std::array<std::atomic<bool>, 8192> seenPc{};
++    const uint32_t slot = mscnt ? 8191u : ((startPC >> 3) & 0x1FFFu);
++    if (!seenPc[slot].exchange(true, std::memory_order_relaxed))
++    {
++        static std::atomic<uint64_t> logged{0};
++        if (logged.fetch_add(1, std::memory_order_relaxed) < kMaxLoggedPrograms)
++        {
++            if (mscnt)
++                std::fprintf(stderr, "[vu1-usage] first MSCNT run\n");
++            else
++                std::fprintf(stderr, "[vu1-usage] first MSCAL run at startPC=0x%X\n", startPC);
++        }
++    }
++}
++
++inline void noteXgkick(uint32_t bytes)
++{
++    if (xgkickPackets.fetch_add(1, std::memory_order_relaxed) == 0)
++        std::fprintf(stderr, "[vu1-usage] first XGKICK packet: %u bytes\n", bytes);
++    xgkickBytes.fetch_add(bytes, std::memory_order_relaxed);
++}
++
++// Host loop, once per frame: cheap time check, one summary line every kReportEverySeconds.
++inline void report()
++{
++    using clock = std::chrono::steady_clock;
++    static const clock::time_point start = clock::now();
++    static clock::time_point last = start;
++    const clock::time_point now = clock::now();
++    if (now - last < std::chrono::seconds(kReportEverySeconds))
++        return;
++    last = now;
++    std::fprintf(stderr,
++                 "[vu1-usage] t=%.0fs mpg_uploads=%llu mpg_bytes=%llu distinct_programs=%llu mscal=%llu mscnt=%llu "
++                 "xgkick_packets=%llu xgkick_bytes=%llu\n",
++                 std::chrono::duration<double>(now - start).count(),
++                 static_cast<unsigned long long>(mpgUploads.load(std::memory_order_relaxed)),
++                 static_cast<unsigned long long>(mpgBytes.load(std::memory_order_relaxed)),
++                 static_cast<unsigned long long>(distinctPrograms.load(std::memory_order_relaxed)),
++                 static_cast<unsigned long long>(mscalRuns.load(std::memory_order_relaxed)),
++                 static_cast<unsigned long long>(mscntRuns.load(std::memory_order_relaxed)),
++                 static_cast<unsigned long long>(xgkickPackets.load(std::memory_order_relaxed)),
++                 static_cast<unsigned long long>(xgkickBytes.load(std::memory_order_relaxed)));
++}
++} // namespace dodvu1
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/ps2_runtime.cpp b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/ps2_runtime.cpp
+index 2b012c8..ff2f2b6 100644
+--- a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/ps2_runtime.cpp
++++ b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/ps2_runtime.cpp
+@@ -10,6 +10,7 @@
+ #include "ps2_cheats.h"
+ #include "ps2_trainer.h"
+ #include "gs/dod_perf.h"
++#include "dod_vu1_usage.h"
+ #include "runtime/ee_scheduler.h"
+ #include "ThreadNaming.h"
+ #include "Kernel/Stubs/Audio.h"
+@@ -3115,6 +3116,7 @@ void PS2Runtime::run()
+         dodperf::end(dodperf::HostFrame, hostFrameStart);
+         g_dodHostFrames.fetch_add(1u, std::memory_order_relaxed);
+         dodperf::report();
++        dodvu1::report();
+ 
+         if (WindowShouldClose())
+         {
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
+index 55d3b1c..948d62b 100644
+--- a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
++++ b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/ps2_vif1_interpreter.cpp
+@@ -2,6 +2,7 @@
+ #include "runtime/ps2_memory.h"
+ #include "gs/dod_pcsx2_gs.h"
+ #include "dod_vif1_unpack.h"
++#include "dod_vu1_usage.h"
+ #include <cstring>
+ #include <cstdio>
+ #include <string>
+@@ -683,6 +684,7 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
+                 vif1_regs.tops = (vif1_regs.base + vif1_regs.ofst) & 0x3FFu;
+             vif1_regs.stat ^= (1u << 7); // toggle DBF
+ 
++            dodvu1::noteRun(startPC, false);
+             if (m_vu1MscalCallback)
+                 m_vu1MscalCallback(startPC, runTop, runItop);
+             continue;
+@@ -701,6 +703,7 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
+                 vif1_regs.tops = (vif1_regs.base + vif1_regs.ofst) & 0x3FFu;
+             vif1_regs.stat ^= (1u << 7); // toggle DBF
+ 
++            dodvu1::noteRun(0u, true);
+             if (m_vu1MscntCallback)
+                 m_vu1MscntCallback(runTop, runItop);
+             continue;
+@@ -749,6 +752,7 @@ void PS2Memory::processVIF1Data(const uint8_t *data, uint32_t sizeBytes)
+                 {
+                     std::memcpy(m_vu1Code + destAddr, data + pos, copyBytes);
+                     markVU1CodeModified();
++                    dodvu1::noteMpg(destAddr, data + pos, copyBytes);
+                 }
+             }
+             if (pos + mpgBytes > sizeBytes)
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/vu/dod_kzvu.cpp b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/vu/dod_kzvu.cpp
+index 7a55bb4..c5e972a 100644
+--- a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/vu/dod_kzvu.cpp
++++ b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/vu/dod_kzvu.cpp
+@@ -12,6 +12,7 @@
+ #include "ps2_runtime.h"
+ #include "runtime/ee_scheduler.h"
+ #include "kzvu.h"
++#include "../dod_vu1_usage.h"
+ 
+ #include <cstdio>
+ #include <cstdlib>
+@@ -43,6 +44,7 @@ namespace dodkzvu
+ 
+         void onXgkick(void *, const uint8_t *packet, uint32_t bytes, uint32_t)
+         {
++            dodvu1::noteXgkick(bytes);
+             g_runtime->memory().submitGifPacket(GifPathId::Path1, packet, bytes);
+         }
+ 

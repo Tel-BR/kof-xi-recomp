@@ -23,6 +23,7 @@ PATCH_ORDER = (
     "dma-scratchpad",
     "libvu0-matrix-and-vf0",
     "limit-24bit-depth",
+    "vu1-usage",
     "gs-display-and-trace",
     "field-mode-display",
 )
