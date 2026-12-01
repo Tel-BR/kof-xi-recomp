@@ -39,3 +39,12 @@ While the launcher is being developed it runs as a Python/tkinter script (`pytho
 ## Emenda, 30/11/2026 (decisão do dono)
 
 Enquanto o launcher está em desenvolvimento, ele roda como script Python/tkinter (`python -m tools.launcher`, ou `run_launcher.bat`), para que cada edição valha sem recompilar. O `.exe` independente do ponto 1 só é gerado depois que o dono aprovar o launcher. O armazenamento no `game.ini` e os demais pontos continuam valendo; a lógica de configurações foi escrita para ser portada para C++ sem mudar o comportamento (`tests/test_launcher.py` é a especificação a portar).
+
+## Amendment, 2026-12-01 (owner decision)
+
+The Python/tkinter launcher drew the disc on the CPU and ran it at 15-20 fps, and its startup bar never finished. The owner asked to reassess the technology. The C++ route of point 1 (SDL2 + OpenGL, ImGui for the settings screens) starts now, beginning with a disc prototype in `tools/launcher-native/` that the owner judges for smoothness and sharpness. The Python launcher stays the working one until the C++ one replaces it; `tests/test_launcher*.py` remain the specification of the settings behavior to port. A webview was considered and not chosen: point 1 excludes it and it would still need a native shell.
+
+## Emenda, 01/12/2026 (decisão do dono)
+
+O launcher Python/tkinter desenhava o disco na CPU e o rodava a 15-20 fps, e a barra de abertura nunca terminava. O dono pediu para reavaliar a tecnologia. O caminho C++ do ponto 1 (SDL2 + OpenGL, ImGui para as telas de configuração) começa agora, por um protótipo do disco em `tools/launcher-native/` que o dono avalia quanto à fluidez e à nitidez. O launcher Python continua sendo o que funciona até o C++ substituí-lo; `tests/test_launcher*.py` seguem como a especificação do comportamento das configurações a portar. Um webview foi considerado e não foi escolhido: o ponto 1 o exclui e ele ainda precisaria de uma casca nativa.
+
