@@ -940,7 +940,7 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
         "Delimitação do escopo de Color Edit nas paletas nativas do PS2"
       ],
       "todo": [
-        "Acompanhar a implementação das fatias do Marco 3 (#20 a #28) conforme a ADR-0007"
+        "Acompanhar a implementação das fatias do Marco 3 (#20 a #28) conforme a ADR-0007; na #22 o código do teclado está pronto e falta só a conferência em jogo"
       ],
       "docs": [
         "docs/adr/0007-native-launcher-architecture.md",
@@ -948,7 +948,7 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
         "docs/agents/native-launcher-and-boot.md",
         "docs/agents/release-readiness-review.md"
       ],
-      "prompt": "/implement #22\n\nImplement persistent controls and settings loading in the launcher track according to ADR-0007.",
+      "prompt": "/implement #22\n\nThis spec needs no work of its own. Follow #22: the launcher keyboard slice is done (d9629de); what is left there is the in-game check, which needs runtime.lock.",
       "interactive": false
     },
     {
@@ -1018,17 +1018,18 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
         "52 testes em tests/test_launcher.py; janela real conferida em pasta temporária, sem tocar no jogo"
       ],
       "evidence": [
-        "d9629de · launcher de teclado em Python com game.ini, testes e emenda da ADR-0007"
+        "d9629de · launcher de teclado em Python com game.ini, testes e emenda da ADR-0007",
+        "2026-12-01 · reconferido sem mudar código: 52 testes de tests/test_launcher.py e check_roadmap.py passam"
       ],
       "todo": [
-        "Conferir em jogo (exige runtime.lock): iniciar pelo launcher com uma tecla alterada e ver a mudança na partida, depois reiniciar o launcher e ver a tecla salva",
+        "Conferir em jogo (exige runtime.lock, hoje com a #31): iniciar pelo launcher com uma tecla alterada e ver a mudança na partida, depois reiniciar o launcher e ver a tecla salva",
         "Aprovação do dono antes de portar para o .exe"
       ],
       "docs": [
         "tools/launcher/README.md",
         "docs/adr/0007-native-launcher-architecture.md"
       ],
-      "prompt": "/implement #22\n\nGoal: a launcher where the player sets keyboard controls, saves them and starts the game.\nDone when: settings persist across restarts and reach gameplay through the existing input path; bad settings are reported clearly.\nCheck #19's launcher decisions first.",
+      "prompt": "/implement #22\n\nThe code is done (d9629de, 52 tests). Remaining step, needs runtime.lock: start the game from the launcher with one key changed, see it in the match, restart the launcher and see the key still saved. Do not change code unless that check fails.\nAfter it passes, ask the owner to approve the launcher before any port to .exe.",
       "after": [
         "19"
       ],
