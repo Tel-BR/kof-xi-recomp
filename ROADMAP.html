@@ -250,7 +250,7 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
 
 <script type="application/json" id="roadmap-data">
 {
-  "snapshot": "2026-11-30",
+  "snapshot": "2026-12-01",
   "repo": "Tel-BR/kof-xi-recomp",
   "statuses": {
     "done": {
@@ -563,27 +563,26 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "lane": "runtime",
       "col": 2,
       "row": 1,
-      "status": "active",
+      "status": "done",
       "kind": "Gráfico",
       "uses": "runtime",
       "short": "GS por hardware",
       "pt": "GS por hardware do PCSX2 trazido do PS2Recomp-Fixer",
       "en": "Task 7: Bring PCSX2's hardware GS from PS2Recomp-Fixer into the fork",
-      "summary": "O GS por hardware desenha título e menus (aceitos pelo dono) e roda fora do estado do rollback. Em 30/11/2026 a velocidade e o perfil foram medidos no build GPU (RTX 3070: 60 vsyncs/s, verde), a VU1 passou a ser só contada (zero uso na gravação completa) e saíram a ADR-0001 revisada e o aviso de terceiros. Falta o dono mover o critério de rollback para as issues de rollback e fechar.",
-      "todo": [
-        "Dono: mover o critério de suprimir desenho em quadros refeitos para as issues de rollback (#6 e #29) no texto da issue do GitHub; a mudança precisa da aprovação dele",
-        "Dono: ler a seção Hardware GS evidence de docs/agents/gpu-runtime-milestone.md e fechar a #8 se aceitar; a comparação do título é pelo quadro mais próximo (gravações diferentes), não do mesmo instante",
-        "Rodar galeria e desafios com o jogo (exige runtime.lock) e ler as linhas [vu1-usage]: o zero de hoje vale só para o Cenário de referência"
-      ],
+      "summary": "O GS por hardware desenha título e menus (aceitos pelo dono em 01/12/2026) e roda fora do estado do rollback. A velocidade e o perfil foram medidos no build GPU (RTX 3070: 60 vsyncs/s, verde), a VU1 passou a ser só contada (zero uso na gravação completa) e saíram a ADR-0001 revisada e o aviso de terceiros. O critério de suprimir desenho em quadros refeitos foi movido para as issues de rollback (#6 e #29) e a #8 foi fechada.",
+      "todo": [],
       "done": [
         "speed_report.py lê as linhas [fps] do build GPU (testes novos); duas execuções da gravação completa: 60 vsyncs/s, verde, 0 falhas de ADX (antes: 17)",
         "Perfil de uma partida: thread do jogo 23% de um núcleo, host frame médio 1,57 ms, nenhum desenho na CPU em 41 intervalos (o timer raster nunca disparou)",
         "Placa anotada: NVIDIA GeForce RTX 3070, driver 32.0.16.1088, DirectX 11; título e menu comparados com o PCSX2 só em números (check_menu_parity verde em 9 quadros)",
         "VU1: contadores de upload MPG, MSCAL/MSCNT e XGKICK com resumo [vu1-usage] a cada 10 s, sem parar o jogo (patch ps2recomp-fixer-vu1-usage.patch); zero uso na gravação completa",
-        "ADR-0001 revisada (VU1 registrada, não vigiada) e THIRD_PARTY_NOTICES.md bilíngue criado"
+        "ADR-0001 revisada (VU1 registrada, não vigiada) e THIRD_PARTY_NOTICES.md bilíngue criado",
+        "Dono aceitou a evidência em 01/12/2026; critério “desenho suprimido em quadros refeitos” movido para #6 (critério novo) e #29 (medição), com comentário em cada uma",
+        "#8 comentada com o resumo da evidência e fechada no GitHub; runtime.lock e claim liberados"
       ],
       "evidence": [
-        "76043b8 · VU1 só registrada, speed_report do build GPU, ADR-0001 e aviso de terceiros"
+        "76043b8 · VU1 só registrada, speed_report do build GPU, ADR-0001 e aviso de terceiros",
+        "0861008 · registro do commit 76043b8 na #8"
       ],
       "docs": [
         "docs/agents/gpu-runtime-milestone.md",
@@ -591,8 +590,8 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
         "docs/adr/0001-gs-rendering-outside-simulation.md",
         "THIRD_PARTY_NOTICES.md"
       ],
-      "prompt": "/triage #8\n\nGoal: close #8 after the owner reads the Hardware GS evidence section in docs/agents/gpu-runtime-milestone.md, and move the criterion 'draws stay suppressed in resimulated frames' from #8 to the rollback issues (#6 and #29), with the owner's approval.\nDone when: #8 is closed on GitHub, or the owner says what is missing.\nOptional follow-up (needs runtime.lock): run the gallery and challenge modes and read the [vu1-usage] lines.\nBefore each commit: update #8 in ROADMAP.html and run python tools/roadmap/check_roadmap.py (ADR-0006).",
-      "note": "A VU1 só é registrada (decisão do dono, 30/11/2026); contadores e patch já estão no runtime."
+      "prompt": null,
+      "note": "A VU1 só é registrada (decisão do dono, 30/11/2026); contadores e patch já estão no runtime. Opcional, fora da #8 (exige runtime.lock): rodar galeria e desafios e ler as linhas [vu1-usage]; o zero medido vale só para o Cenário de referência."
     },
     {
       "n": "9",
