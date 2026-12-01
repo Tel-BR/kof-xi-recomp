@@ -1,0 +1,137 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1180 760"
+     preserveAspectRatio="xMidYMid slice"
+     width="100%" height="100%" xmlns:c2pa="http://c2pa.org/manifest">
+  <title>Animated neutral menu overlay</title>
+  <style>
+    .stop-a { animation: tone-a 12s ease-in-out infinite; }
+    .stop-b { animation: tone-b 12s ease-in-out infinite; }
+    .stop-c { animation: tone-c 12s ease-in-out infinite; }
+    @keyframes tone-a { 0%, 100% { stop-color: #ffffff; } 25% { stop-color: #f5f7fb; } 54% { stop-color: #e6eaf0; } 78% { stop-color: #fbfcfe; } }
+    @keyframes tone-b { 0%, 100% { stop-color: #f8f9fb; } 31% { stop-color: #ffffff; } 59% { stop-color: #e9edf3; } 83% { stop-color: #f3f5f8; } }
+    @keyframes tone-c { 0%, 100% { stop-color: #eef1f6; } 38% { stop-color: #f5f7fa; } 65% { stop-color: #e4e8ef; } 88% { stop-color: #f8f9fb; } }
+    .anim-drift-a { animation: drift-a 12s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .anim-drift-b { animation: drift-b 12s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .anim-drift-c { animation: drift-c 12s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes drift-a { 0%, 100% { transform: translate(-28px, -12px); } 38% { transform: translate(90px, -30px); } 69% { transform: translate(8px, -16px); } }
+    @keyframes drift-b { 0%, 100% { transform: translate(18px, -12px); } 45% { transform: translate(-70px, -30px); } 71% { transform: translate(35px, -20px); } }
+    @keyframes drift-c { 0%, 100% { transform: translate(-28px, 18px); } 47% { transform: translate(74px, 38px); } 76% { transform: translate(16px, 23px); } }
+    .anim-ring-cw { animation: spin-cw 89s linear infinite; transform-box: fill-box; transform-origin: center; }
+    .anim-ring-ccw { animation: spin-ccw 55s linear infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes spin-cw { to { transform: rotate(360deg); } }
+    @keyframes spin-ccw { to { transform: rotate(-360deg); } }
+    .anim-sweep { animation: sweep 13s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes sweep { 0% { transform: translateX(0); } 55%, 100% { transform: translateX(1700px); } }
+    .anim-twinkle-a { animation: twinkle 3.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+    .anim-twinkle-b { animation: twinkle 4.1s ease-in-out 1.2s infinite; transform-box: fill-box; transform-origin: center; }
+    .anim-twinkle-c { animation: twinkle 2.9s ease-in-out 2.1s infinite; transform-box: fill-box; transform-origin: center; }
+    @keyframes twinkle { 0%, 100% { opacity: 0.15; transform: scale(0.6); } 50% { opacity: 0.85; transform: scale(1); } }
+    .anim-wrapper-tech-shadow { mix-blend-mode: multiply; animation: tech-shadow 7.2s ease-in-out infinite; }
+    .anim-wrapper-tech-glow { mix-blend-mode: screen; transform-box: fill-box; transform-origin: center; animation: tech-glow 7.2s ease-out infinite; }
+    @keyframes tech-shadow { 0%, 100% { opacity: .57; } 38% { opacity: .78; } 65% { opacity: .38; } }
+    @keyframes tech-glow { 0%, 39%, 100% { opacity: 0; transform: scale(.8); } 54% { opacity: .76; } 82% { opacity: .06; transform: scale(1.45); } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <defs>
+    <radialGradient id="grad-technical-pulse">
+      <stop offset="0" stop-color="#f6fbff" stop-opacity=".91" />
+      <stop offset=".45" stop-color="#bfeaff" stop-opacity=".44" />
+      <stop offset="1" stop-color="#d0edff" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="grad-menu-neutral" x1="0" y1="0" x2="1" y2="1">
+      <stop class="stop-a" offset="0" stop-color="#ffffff" />
+      <stop class="stop-b" offset="0.55" stop-color="#f8f9fb" />
+      <stop class="stop-c" offset="1" stop-color="#eef1f6" />
+    </linearGradient>
+    <linearGradient id="grad-light-sweep" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0" />
+      <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.5" />
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+  </defs>
+
+  <g inkscape:groupmode="layer" id="layer-background" inkscape:label="Background">
+    <rect id="rect-menu-ground" x="0" y="0" width="1180" height="760" fill="url(#grad-menu-neutral)" opacity=".11" />
+  </g>
+
+  <g inkscape:groupmode="layer" id="layer-planes" inkscape:label="Diagonal Planes">
+    <g class="anim-drift-a">
+      <g id="geom-plane-light" inkscape:label="Light Plane">
+        <polygon points="420,0 1180,0 1180,470" fill="#c4d0de" fill-opacity="0.13" />
+      </g>
+    </g>
+    <g class="anim-drift-b">
+      <g id="geom-plane-white" inkscape:label="White Plane">
+        <polygon points="640,0 1180,0 1180,233" fill="#edf2fa" fill-opacity="0.24" />
+      </g>
+    </g>
+    <g class="anim-drift-c">
+      <g id="geom-plane-deep" inkscape:label="Slate Plane">
+        <polygon points="0,330 700,760 0,760" fill="#aab8c9" fill-opacity="0.15" />
+      </g>
+    </g>
+    <g class="anim-drift-a">
+      <g id="geom-plane-corner" inkscape:label="Corner Plane">
+        <polygon points="0,0 377,0 0,233" fill="#c4cedb" fill-opacity="0.10" />
+      </g>
+    </g>
+  </g>
+
+  <g inkscape:groupmode="layer" id="layer-rings" inkscape:label="Orbit Rings">
+    <g class="anim-wrapper-tech-glow" opacity=".18">
+      <g id="geom-tech-glow-corner" inkscape:label="Corner radial light">
+        <circle cx="120" cy="110" r="157" fill="url(#grad-technical-pulse)" />
+      </g>
+    </g>
+    <g class="anim-wrapper-tech-glow" opacity=".18" style="animation-delay: -1.3s">
+      <g id="geom-tech-glow-orbit" inkscape:label="Orbit radial light">
+        <circle cx="1040" cy="600" r="220" fill="url(#grad-technical-pulse)" />
+      </g>
+    </g>
+    <g class="anim-wrapper-tech-shadow" opacity=".58">
+    <g class="anim-ring-cw">
+      <g id="geom-ring-large" inkscape:label="Large Ring">
+        <circle cx="1040" cy="600" r="233" fill="none" stroke="#263244" stroke-opacity="0.54" stroke-width="3" />
+        <circle cx="1040" cy="600" r="144" fill="none" stroke="#263244" stroke-opacity="0.71" stroke-width="5" stroke-dasharray="89 34" />
+      </g>
+    </g>
+    <g class="anim-ring-ccw">
+      <g id="geom-ring-dots" inkscape:label="Dotted Ring">
+        <circle cx="1040" cy="600" r="89" fill="none" stroke="#263244" stroke-opacity="0.64" stroke-width="6" stroke-linecap="round" stroke-dasharray="1 21" />
+      </g>
+    </g>
+    <g class="anim-ring-ccw">
+      <g id="geom-ring-corner" inkscape:label="Corner Ring">
+        <circle cx="120" cy="110" r="89" fill="none" stroke="#263244" stroke-opacity="0.65" stroke-width="3" stroke-dasharray="55 21" />
+        <circle cx="120" cy="110" r="55" fill="none" stroke="#263244" stroke-opacity="0.72" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 13" />
+      </g>
+    </g>
+  </g>
+  </g>
+
+  <g inkscape:groupmode="layer" id="layer-accents" inkscape:label="Accents &amp; Lighting">
+    <g class="anim-sweep">
+      <g id="geom-light-sweep" inkscape:label="Light Sweep" transform="skewX(-20)">
+        <rect x="-420" y="-40" width="144" height="840" fill="url(#grad-light-sweep)" />
+      </g>
+    </g>
+    <g class="anim-twinkle-a">
+      <g id="geom-spark-one" inkscape:label="Spark One">
+        <polygon points="760,150 767,160 760,170 753,160" fill="#ffffff" />
+      </g>
+    </g>
+    <g class="anim-twinkle-b">
+      <g id="geom-spark-two" inkscape:label="Spark Two">
+        <polygon points="330,620 337,630 330,640 323,630" fill="#fff6c9" />
+      </g>
+    </g>
+    <g class="anim-twinkle-c">
+      <g id="geom-spark-three" inkscape:label="Spark Three">
+        <polygon points="940,330 947,340 940,350 933,340" fill="#ffffff" />
+      </g>
+    </g>
+  </g>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYToxMTg0MzYzZS00YjJkLTQ1N2QtYTk0NS04ODQxMTg2YWI5NjkAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaKGpE7zrQ97KOW60h6uSWgsAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDphOWQ1MDY0Yi04OWRmLTRhZjQtYWM5Yy1mNzBlNjYzN2EyNjBscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNo5v9EqdATOWEtxK6IwScgSQAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFggGdgCvmNYIxklmHZAZ3ssEHrLdzVOxMfYON9E06kvtQKkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaLenDdI6CH322brSQcbcNwIAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIJcrLZNG1P4W+6VoCSeG7PqKsMDD4vx/VXLu6ER8UzqNZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GRmDZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjExODQzNjNlLTRiMmQtNDU3ZC1hOTQ1LTg4NDExODZhYjk2OS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOmE3M2EwMDEzLWUxNmYtNDkzMC05NTA3LWFjYWMwOGVkYTFjYnJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCAZ2AK+Y1gjGSWYdkBneywQest3NU7Ex9g430TTqS+1AqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggtHJc+8IXZliFs++IBpd657tuLXJXyQtpXTSQ0karFASiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFggummNQ9ossb3WSoMs5yEULaqbnefewT+7AYYkaHdM6JV0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQMzcsWsejUsRtaiahJwdW5kBEt3AqfJbVNdKqIAPPLYnrbgWLGUdZURK2pi2L0sPUz/T/Z3mjif1dAblo9j30gg=</c2pa:manifest></metadata></svg>

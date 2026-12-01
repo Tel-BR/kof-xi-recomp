@@ -1012,25 +1012,28 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "en": "Launch the native game with persistent keyboard settings",
       "summary": "O jogador abre o launcher, configura o teclado, salva e inicia o jogo com essas teclas. É a base das outras opções do launcher.",
       "done": [
-        "Launcher em Python/tkinter (python -m tools.launcher, run_launcher.bat); o .exe em C++ fica para depois da aprovação do dono (emenda na ADR-0007)",
+        "Launcher em Python/tkinter + Pillow (python -m tools.launcher, run_launcher.bat); o .exe em C++ fica para depois da aprovação do dono (emenda na ADR-0007)",
+        "Visual V2 em inglês refeito a partir do design (opendesign/handoffs/kof-xi-launcher-v2): Home, Options, Configure Controls e tela de abertura, com disco giratório arrastável, mouse, roda e teclado",
         "Janela lê e grava as teclas do Jogador 1 no game.ini ao lado do runner; só as linhas key_* mudam, comentários e demais opções ficam intactos, com cópia game.ini.bak",
         "Teclas conflitantes, botão sem tecla, código inválido ou linha ilegível aparecem com mensagem clara; salvar e jogar ficam bloqueados enquanto houver erro",
-        "Runner ou game.ini ausente aparece com mensagem apontando para o setup.bat; runner que fecha em 2,5 s mostra o código de saída",
-        "52 testes em tests/test_launcher.py; janela real conferida em pasta temporária, sem tocar no jogo"
+        "Conferência da ISO (estrutura, SYSTEM.CNF e SHA-1 do executável), música opcional do launcher e tela de abertura com progresso real lido dos logs do runner",
+        "176 testes nos arquivos tests/test_launcher*.py; janela real conferida em pasta temporária, sem tocar no jogo"
       ],
       "evidence": [
         "d9629de · launcher de teclado em Python com game.ini, testes e emenda da ADR-0007",
-        "2026-12-01 · reconferido sem mudar código: 52 testes de tests/test_launcher.py e check_roadmap.py passam"
+        "2026-12-01 · visual V2 do launcher, conferência da ISO, música e abertura com progresso; 176 testes dos launcher passam e a janela real foi conferida no Windows"
       ],
       "todo": [
+        "Achar uma linha validada de \"menu principal no ar\" (hoje o progresso para em 90% e o launcher não fecha sozinho); exige boot a frio e a quente com runtime.lock",
         "Conferir em jogo (exige runtime.lock, hoje com a #31): iniciar pelo launcher com uma tecla alterada e ver a mudança na partida, depois reiniciar o launcher e ver a tecla salva",
+        "Verificar a licença da faixa de música temporária (fica só em private/, fora do git)",
         "Aprovação do dono antes de portar para o .exe"
       ],
       "docs": [
         "tools/launcher/README.md",
         "docs/adr/0007-native-launcher-architecture.md"
       ],
-      "prompt": "/implement #22\n\nThe code is done (d9629de, 52 tests). Remaining step, needs runtime.lock: start the game from the launcher with one key changed, see it in the match, restart the launcher and see the key still saved. Do not change code unless that check fails.\nAfter it passes, ask the owner to approve the launcher before any port to .exe.",
+      "prompt": "/implement #22\n\nThe code is done (keyboard d9629de, V2 look, ISO check and startup screen after it; 176 launcher tests). Remaining step, needs runtime.lock: start the game from the launcher with one key changed, see it in the match, restart the launcher and see the key still saved. Also find a validated main-menu-ready log line so the startup bar can finish. Do not change code unless a check fails.\nAfter it passes, ask the owner to approve the launcher before any port to .exe.",
       "after": [
         "19"
       ],

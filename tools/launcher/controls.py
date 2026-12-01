@@ -2,7 +2,7 @@
 
     key_cross = 321, 49        (up to two GLFW key codes per button; Player 1)
 
-Messages are written for the player (pt-BR).
+Messages are written for the player (English).
 """
 
 from dataclasses import dataclass
@@ -89,17 +89,17 @@ def validate(bindings: Dict[str, List[int]]) -> List[Issue]:
     for key, label in ACTIONS:
         codes = bindings.get(key, [])
         if not codes:
-            issues.append(Issue("error", f'"{label}" está sem tecla. Escolha ao menos uma.', key))
+            issues.append(Issue("error", f'"{label}" has no key. Choose at least one.', key))
             continue
         if len(codes) > MAX_KEYS_PER_ACTION:
-            issues.append(Issue("error", f'"{label}" tem {len(codes)} teclas; o máximo é {MAX_KEYS_PER_ACTION}.', key))
+            issues.append(Issue("error", f'"{label}" has {len(codes)} keys; the most is {MAX_KEYS_PER_ACTION}.', key))
         seen = set()
         for c in codes:
             if key_name(c) is None:
-                issues.append(Issue("error", f'"{label}": o código {c} não corresponde a uma tecla suportada.', key))
+                issues.append(Issue("error", f'"{label}": code {c} is not a supported key.', key))
                 continue
             if c in seen:
-                issues.append(Issue("error", f'"{label}" usa a tecla {key_name(c)} duas vezes.', key))
+                issues.append(Issue("error", f'"{label}" uses the key {key_name(c)} twice.', key))
                 continue
             seen.add(c)
             owners.setdefault(c, []).append(key)
@@ -107,8 +107,8 @@ def validate(bindings: Dict[str, List[int]]) -> List[Issue]:
         if len(who) < 2:
             continue
         labels = [f'"{LABELS[k]}"' for k in who]
-        names = ", ".join(labels[:-1]) + " e " + labels[-1]
-        issues.append(Issue("error", f"A tecla {key_name(code)} está em {names}. Cada tecla serve a um botão só.", who[0]))
+        names = ", ".join(labels[:-1]) + " and " + labels[-1]
+        issues.append(Issue("error", f"The key {key_name(code)} is on {names}. Each key can serve only one button.", who[0]))
     return issues
 
 
@@ -123,41 +123,41 @@ def load_bindings(ini: IniDocument):
     for e in entries:
         if e.key.startswith("key_") and e.key not in known:
             issues.append(Issue("warning",
-                                f'Linha {e.line}: "{e.key}" não é um botão conhecido; foi mantida no arquivo e ignorada.',
+                                f'Line {e.line}: "{e.key}" is not a known button; it was kept in the file and ignored.',
                                 e.key, e.line))
 
     for key, _label in ACTIONS:
         defs = [e for e in entries if e.key == key]
         if not defs:
-            issues.append(Issue("warning", f'"{key}" não está no game.ini; usando o padrão ({describe(DEFAULTS[key])}).', key))
+            issues.append(Issue("warning", f'"{key}" is not in game.ini; using the default ({describe(DEFAULTS[key])}).', key))
             continue
         d = defs[-1]
         if len(defs) > 1:
-            issues.append(Issue("warning", f'"{key}" aparece {len(defs)} vezes; vale a última (linha {d.line}).', key, d.line))
-        where = f"Linha {d.line} ({key}): "
+            issues.append(Issue("warning", f'"{key}" appears {len(defs)} times; the last one counts (line {d.line}).', key, d.line))
+        where = f"Line {d.line} ({key}): "
 
         if not d.value:
-            issues.append(Issue("error", where + "nenhuma tecla definida; usando o padrão.", key, d.line))
+            issues.append(Issue("error", where + "no key set; using the default.", key, d.line))
             continue
         parts = [p.strip() for p in d.value.split(",")]
         if len(parts) > MAX_KEYS_PER_ACTION:
-            issues.append(Issue("error", where + f"há {len(parts)} teclas; o máximo é {MAX_KEYS_PER_ACTION}; usando o padrão.", key, d.line))
+            issues.append(Issue("error", where + f"it lists {len(parts)} keys; the most is {MAX_KEYS_PER_ACTION}; using the default.", key, d.line))
             continue
 
         codes: List[int] = []
         ok = True
         for p in parts:
             if not (p.isascii() and p.isdigit()) or len(p) > 4:
-                issues.append(Issue("error", where + f"'{p}' não é um código de tecla numérico; usando o padrão.", key, d.line))
+                issues.append(Issue("error", where + f"'{p}' is not a numeric key code; using the default.", key, d.line))
                 ok = False
                 break
             code = int(p)
             if key_name(code) is None:
-                issues.append(Issue("error", where + f"o código {p} não corresponde a uma tecla suportada; usando o padrão.", key, d.line))
+                issues.append(Issue("error", where + f"code {p} is not a supported key; using the default.", key, d.line))
                 ok = False
                 break
             if code in codes:
-                issues.append(Issue("warning", where + f"a tecla {key_name(code)} está repetida; mantida uma vez.", key, d.line))
+                issues.append(Issue("warning", where + f"the key {key_name(code)} is repeated; kept once.", key, d.line))
                 continue
             codes.append(code)
         if ok:

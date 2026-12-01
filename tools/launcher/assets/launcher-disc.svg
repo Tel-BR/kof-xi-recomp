@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 560 560" width="560" height="560">
+  <title>Grooved launcher disc</title>
+  <style>
+    .metal-light { animation: metal-light 18s ease-in-out infinite; }
+    .metal-mid { animation: metal-mid 18s ease-in-out infinite; }
+    .metal-dark { animation: metal-dark 18s ease-in-out infinite; }
+    .anim-wrapper-reflection { transform-box: fill-box; transform-origin: center; animation: reflect 8s linear infinite; }
+    .anim-wrapper-sheen { transform-box: fill-box; transform-origin: center; animation: shimmer 5.4s ease-in-out infinite; }
+    .anim-wrapper-etched { animation: etched-pulse 6s ease-in-out infinite; mix-blend-mode: screen; }
+    @keyframes reflect { to { transform: rotate(-360deg); } }
+    @keyframes shimmer { 0%, 100% { opacity: .48; transform: rotate(-12deg); } 45% { opacity: .94; transform: rotate(16deg); } }
+    @keyframes etched-pulse { 0%, 100% { opacity: .68; } 46% { opacity: .91; } 62% { opacity: .56; } }
+    @keyframes metal-light { 0%, 100% { stop-color: #edffab; } 33% { stop-color: #b8f7ff; } 66% { stop-color: #ffe3a9; } }
+    @keyframes metal-mid { 0%, 100% { stop-color: #a7e935; } 33% { stop-color: #46cfff; } 66% { stop-color: #ffae45; } }
+    @keyframes metal-dark { 0%, 100% { stop-color: #63c827; } 33% { stop-color: #448ef5; } 66% { stop-color: #ff763d; } }
+    @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+  </style>
+  <defs>
+    <linearGradient id="grad-disc-face" x2="1" y2="1">
+      <stop class="metal-light" offset="0" stop-color="#edffab"/>
+      <stop class="metal-mid" offset=".39" stop-color="#a7e935"/>
+      <stop class="metal-dark" offset=".72" stop-color="#63c827"/>
+      <stop offset="1" stop-color="#f5f8fd"/>
+    </linearGradient>
+    <linearGradient id="grad-disc-hub" x2="0" y2="1">
+      <stop offset="0" stop-color="#eff6fb"/>
+      <stop offset=".52" stop-color="#d8e7ee"/>
+      <stop offset="1" stop-color="#a4bed0"/>
+    </linearGradient>
+    <radialGradient id="grad-disc-flare">
+      <stop offset="0" stop-color="#fff" stop-opacity=".98"/>
+      <stop offset=".23" stop-color="#f2fbff" stop-opacity=".86"/>
+      <stop offset=".63" stop-color="#a4e8ff" stop-opacity=".27"/>
+      <stop offset="1" stop-color="#def7ff" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="grad-disc-silver">
+      <stop offset=".27" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".56" stop-color="#e6f3ff" stop-opacity=".59"/>
+      <stop offset=".62" stop-color="#fff" stop-opacity=".18"/>
+      <stop offset=".86" stop-color="#f5faff" stop-opacity=".46"/>
+      <stop offset=".975" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".75"/>
+    </radialGradient>
+    <mask id="mask-reflective-annulus"><circle cx="280" cy="280" r="276" fill="white"/><circle cx="280" cy="280" r="138" fill="black"/></mask>
+    <mask id="mask-disc-hole"><circle cx="280" cy="280" r="282" fill="white"/><circle cx="280" cy="280" r="42" fill="black"/></mask>
+    <clipPath id="clip-disc-edge"><circle cx="280" cy="280" r="276"/></clipPath>
+    <linearGradient id="grad-disc-spectrum" gradientUnits="userSpaceOnUse" x1="280" y1="240" x2="550" y2="330">
+      <stop offset="0" stop-color="#6d78e8" stop-opacity="0"/>
+      <stop offset=".3" stop-color="#66e3ff" stop-opacity=".78"/>
+      <stop offset=".52" stop-color="#d9fff1" stop-opacity=".94"/>
+      <stop offset=".7" stop-color="#ffed7c" stop-opacity=".85"/>
+      <stop offset=".86" stop-color="#ffa8ae" stop-opacity=".82"/>
+      <stop offset="1" stop-color="#e898ff" stop-opacity=".65"/>
+    </linearGradient>
+    <path id="path-hub-lettering" d="M280 404a124 124 0 1 1 0-248 124 124 0 1 1 0 248"/>
+  </defs>
+  <g id="layer-disc-face" inkscape:groupmode="layer" inkscape:label="Disc face" mask="url(#mask-disc-hole)">
+    <circle cx="280" cy="280" r="277" fill="url(#grad-disc-face)" stroke="#f4f8ff" stroke-width="4"/>
+    <g clip-path="url(#clip-disc-edge)">
+      <path d="M280 280 109-30 330-30Z" fill="#f8fdff" opacity=".65"/>
+      <path d="M280 280 580 181 580 421Z" fill="#d9f5ff" opacity=".33" style="mix-blend-mode:screen"/>
+      <path d="M280 280 218 590 21 590Z" fill="#fbf9ff" opacity=".55"/>
+      <path d="M280 280 585 243 585 262Z" fill="#fff9cc" opacity=".64"/>
+      <path d="M280 280 585 178 585 222Z" fill="url(#grad-disc-spectrum)" opacity=".85"/>
+      <path d="M280 280 585 225 585 237Z" fill="url(#grad-disc-spectrum)" opacity=".53"/>
+      <path d="M280 280 585 178 585 206Z" fill="url(#grad-disc-spectrum)" transform="rotate(174 280 280)" opacity=".43"/>
+    </g>
+  </g>
+  <g id="layer-reflections" inkscape:groupmode="layer" inkscape:label="Optical reflections" clip-path="url(#clip-disc-edge)">
+    <circle cx="280" cy="280" r="276" fill="url(#grad-disc-silver)" mask="url(#mask-reflective-annulus)"/>
+    <g class="anim-wrapper-reflection">
+      <g id="geom-diffraction" inkscape:label="Diffraction fans" mask="url(#mask-reflective-annulus)" style="mix-blend-mode:screen">
+        <circle cx="280" cy="280" r="276" fill="none"/>
+        <g class="anim-wrapper-sheen">
+          <ellipse cx="457" cy="193" rx="135" ry="79" fill="url(#grad-disc-flare)" transform="rotate(-24 457 193)"/>
+          <path d="M280 280 585 119 585 229Z" fill="url(#grad-disc-spectrum)"/>
+          <path d="M280 280 585 237 585 246Z" fill="#fff" opacity=".78"/>
+          <path d="M280 280 585 102 585 192Z" fill="url(#grad-disc-spectrum)" opacity=".72" transform="rotate(162 280 280)"/>
+        </g>
+      </g>
+    </g>
+  </g>
+  <g id="layer-disc-grooves" inkscape:groupmode="layer" inkscape:label="Grooves and indexing">
+    <g class="anim-wrapper-etched" fill="none" stroke="#e4f4ff">
+      <circle cx="280" cy="280" r="264" opacity=".65" stroke-width="2"/>
+      <circle cx="280" cy="280" r="252" opacity=".4" stroke-width="5" stroke-dasharray="1 6"/>
+      <circle cx="280" cy="280" r="236" opacity=".62" stroke-width="2"/>
+      <circle cx="280" cy="280" r="221" opacity=".5" stroke-width="14" stroke-dasharray="135 25 57 41 87 117"/>
+      <circle cx="280" cy="280" r="197" opacity=".33" stroke-width="1"/>
+      <circle cx="280" cy="280" r="189" opacity=".49" stroke-width="1"/>
+      <circle cx="280" cy="280" r="209" opacity=".15" stroke-width="63"/>
+      <circle cx="280" cy="280" r="240" opacity=".76" stroke-width="2"/>
+      <circle cx="280" cy="280" r="177" opacity=".72" stroke-width="2"/>
+      <circle cx="280" cy="280" r="177" opacity=".4" stroke-width="3" stroke-dasharray="4 9"/>
+      <circle cx="280" cy="280" r="152" opacity=".41" stroke-width="2"/>
+      <circle cx="280" cy="280" r="144" opacity=".38" stroke-width="1"/>
+    </g>
+    <circle cx="280" cy="280" r="246" fill="none" stroke="#ffb451" stroke-width="10" stroke-dasharray="131 1415" transform="rotate(-90 280 280)"/>
+    <circle cx="280" cy="280" r="165" fill="none" stroke="#f2feb0" stroke-width="7" stroke-dasharray="5 5 5 5 109 650"/>
+  </g>
+  <g id="layer-disc-hub" inkscape:groupmode="layer" inkscape:label="Center hub" mask="url(#mask-disc-hole)">
+    <circle cx="280" cy="280" r="111" fill="url(#grad-disc-hub)" stroke="#e6f0a1" stroke-width="2"/>
+    <circle cx="280" cy="280" r="93" fill="none" stroke="#f4fcff" stroke-width="2"/>
+    <circle cx="280" cy="280" r="77" fill="none" stroke="#eaf1b0" opacity=".7" stroke-dasharray="2 7" stroke-width="3"/>
+    <circle cx="280" cy="280" r="59" fill="#a3becf" stroke="#dbeef7" stroke-width="7"/>
+    <circle cx="280" cy="280" r="43" fill="none" stroke="#e1eff4" stroke-width="2"/>
+  </g>
+  <g id="layer-typography" inkscape:groupmode="layer" inkscape:label="Hub lettering">
+    <text fill="#202734" font-family="Segoe UI, sans-serif" font-size="16" font-weight="800" text-anchor="middle">
+      <textPath href="#path-hub-lettering" xlink:href="#path-hub-lettering" startOffset="50%" textLength="728" lengthAdjust="spacing">THE KING OF FIGHTERS XI RECOMPILATION - PLAYSTATION 2 EDITION</textPath>
+    </text>
+  </g>
+</svg>
+

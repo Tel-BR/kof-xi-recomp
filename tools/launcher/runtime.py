@@ -32,14 +32,23 @@ class RuntimeLayout:
 @dataclass
 class LocateResult:
     layout: Optional[RuntimeLayout] = None
-    error: str = ""  # pt-BR, set when `layout` is None
+    error: str = ""  # set when `layout` is None
+
+
+def default_log_dir(layout: RuntimeLayout) -> Path:
+    """Where the runner's logs go: private/fixer-port in the development layout (like run_game.bat),
+    else a logs folder beside the runner."""
+    for parent in layout.dir.parents:
+        if parent.name == "private":
+            return parent / "fixer-port"
+    return layout.dir / "logs"
 
 
 def _accept(directory: Path) -> LocateResult:
     layout = RuntimeLayout(directory, directory / RUNNER_NAME, directory / "game.ini")
     if not layout.game_ini.is_file():
-        return LocateResult(error=f"O jogo foi encontrado em {directory}, mas falta o game.ini ao lado de "
-                                  f"{RUNNER_NAME}. Rode setup.bat de novo para recriá-lo.")
+        return LocateResult(error=f"The game was found in {directory}, but game.ini is missing next to "
+                                  f"{RUNNER_NAME}. Run setup.bat again to recreate it.")
     return LocateResult(layout=layout)
 
 
@@ -49,8 +58,8 @@ def locate_runtime(launcher_dir: Path, explicit_dir: Optional[Path] = None) -> L
     if explicit_dir is not None:
         if (explicit_dir / RUNNER_NAME).is_file():
             return _accept(explicit_dir)
-        return LocateResult(error=f"Não encontrei {RUNNER_NAME} em {explicit_dir} "
-                                  "(pasta indicada com --runtime-dir). Confira o caminho.")
+        return LocateResult(error=f"Could not find {RUNNER_NAME} in {explicit_dir} "
+                                  "(the folder given with --runtime-dir). Check the path.")
     if (launcher_dir / RUNNER_NAME).is_file():
         return _accept(launcher_dir)
 
@@ -63,8 +72,8 @@ def locate_runtime(launcher_dir: Path, explicit_dir: Optional[Path] = None) -> L
         if here.parent == here:
             break
         here = here.parent
-    return LocateResult(error=f"Não encontrei {RUNNER_NAME}. Procurei em {launcher_dir} e na pasta de desenvolvimento "
-                              "(private/tools/PS2Recomp-Fixer/build). Rode setup.bat para instalar o jogo e abra o launcher de novo.")
+    return LocateResult(error=f"Could not find {RUNNER_NAME}. Looked in {launcher_dir} and in the development folder "
+                              "(private/tools/PS2Recomp-Fixer/build). Run setup.bat to install the game, then open the launcher again.")
 
 
 def _read_text(path: Path) -> Optional[str]:
@@ -79,8 +88,8 @@ def load_settings(layout: RuntimeLayout):
     text = _read_text(layout.game_ini)
     if text is None:
         return controls.default_bindings(), [Issue(
-            "error", f"Não consegui ler o game.ini em {layout.game_ini}. Mostrando os controles padrão; "
-                     "não dá para salvar até o arquivo voltar (rode setup.bat).", "game.ini")]
+            "error", f"Could not read game.ini in {layout.game_ini}. Showing the default controls; "
+                     "saving is off until the file is back (run setup.bat).", "game.ini")]
     return controls.load_bindings(IniDocument.parse(text))
 
 
@@ -99,7 +108,7 @@ def save_bindings(layout: RuntimeLayout, bindings: Dict[str, List[int]]) -> Save
 
     current = _read_text(layout.game_ini)
     if current is None:
-        return SaveResult(False, [Issue("error", f"Não consegui ler o game.ini em {layout.game_ini}; nada foi salvo.", "game.ini")])
+        return SaveResult(False, [Issue("error", f"Could not read game.ini in {layout.game_ini}; nothing was saved.", "game.ini")])
 
     doc = IniDocument.parse(current)
     controls.write_bindings(doc, bindings)
@@ -115,7 +124,7 @@ def save_bindings(layout: RuntimeLayout, bindings: Dict[str, List[int]]) -> Save
             tmp.unlink()
         except OSError:
             pass
-        return SaveResult(False, [Issue("error", f"Não consegui atualizar o game.ini ({exc}); nada foi salvo.", "game.ini")])
+        return SaveResult(False, [Issue("error", f"Could not update game.ini ({exc}); nothing was saved.", "game.ini")])
     return SaveResult(True, [])
 
 
@@ -135,7 +144,7 @@ def make_launch_plan(layout: RuntimeLayout) -> LaunchPlan:
 @dataclass
 class StartResult:
     started: bool
-    message: str = ""  # pt-BR; why it failed, empty on success
+    message: str = ""  # why it failed, empty on success
 
 
 def start_game(layout: RuntimeLayout, grace: float = STARTUP_GRACE) -> StartResult:
@@ -146,10 +155,10 @@ def start_game(layout: RuntimeLayout, grace: float = STARTUP_GRACE) -> StartResu
     try:
         process = subprocess.Popen([str(plan.exe)], cwd=str(plan.working_dir), env=env)
     except OSError as exc:
-        return StartResult(False, f"Não consegui iniciar {plan.exe}: {exc}")
+        return StartResult(False, f"Could not start {plan.exe}: {exc}")
     try:
         code = process.wait(timeout=grace)
     except subprocess.TimeoutExpired:
         return StartResult(True)
-    return StartResult(False, f"O jogo fechou logo depois de abrir (código {code}). Confira o game.ini e a disco do usuário; "
-                              "para ver o motivo, abra o jogo por run_game.bat, que grava os logs em private\\fixer-port.")
+    return StartResult(False, f"The game closed right after opening (exit code {code}). Check game.ini and your disc image; "
+                              "to see why, open the game with run_game.bat, which writes its logs to private\\fixer-port.")

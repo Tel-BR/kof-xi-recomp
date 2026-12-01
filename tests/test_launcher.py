@@ -364,7 +364,7 @@ class StartGameTests(unittest.TestCase):
         with mock.patch.object(runtime.subprocess, "Popen", return_value=process):
             result = start_game(self.layout)
         self.assertFalse(result.started)
-        self.assertIn("código 3", result.message)
+        self.assertIn("exit code 3", result.message)
 
     def test_a_runner_that_cannot_be_started_is_reported(self):
         with mock.patch.object(runtime.subprocess, "Popen", side_effect=FileNotFoundError("nope")):
@@ -412,7 +412,7 @@ class LauncherStateTests(unittest.TestCase):
         self.layout.game_ini.write_text(TEMPLATE.replace("key_up = 87, 32", "key_up = W"))
         broken = LauncherState(self.layout)
         broken.save()
-        self.assertIn("linhas com erro", broken.status)
+        self.assertIn("Lines with errors", broken.status)
 
     def test_an_unknown_key_line_alone_does_not_force_a_rewrite(self):
         self.layout.game_ini.write_text(TEMPLATE + "key_turbo = 70\n")
@@ -434,8 +434,14 @@ class LauncherStateTests(unittest.TestCase):
         self.assertTrue(self.state.status_is_error)
         self.assertEqual(self.state.bindings["key_up"], [87, 32])
 
-    def test_a_conflict_blocks_saving_and_playing_and_nothing_is_started(self):
+    def test_a_key_already_taken_is_refused_at_capture_and_the_old_setting_stays(self):
         self.rebind("key_circle", 0, 49)
+        self.assertEqual(self.state.bindings["key_circle"], [322, 50])
+        self.assertTrue(self.state.status_is_error)
+
+    def test_a_conflict_blocks_saving_and_playing_and_nothing_is_started(self):
+        # The conflict can still come from the file itself, so it is set directly here.
+        self.state.bindings["key_circle"][0] = 49
         self.assertTrue(has_errors(self.state.problems()))
         started = []
         self.assertFalse(self.state.play(lambda layout: started.append(layout) or StartResult(True)))
@@ -455,12 +461,12 @@ class LauncherStateTests(unittest.TestCase):
         state = LauncherState(self.layout, keep_open=True)
         self.assertFalse(state.play(lambda layout: StartResult(True)))
         self.assertFalse(state.status_is_error)
-        self.assertFalse(self.state.play(lambda layout: StartResult(False, "O jogo fechou logo depois de abrir (código 3).")))
+        self.assertFalse(self.state.play(lambda layout: StartResult(False, "The game closed right after opening (exit code 3).")))
         self.assertTrue(self.state.status_is_error)
-        self.assertIn("código 3", self.state.status)
+        self.assertIn("exit code 3", self.state.status)
 
     def test_without_a_runtime_nothing_can_be_played(self):
-        state = LauncherState(None, "Não encontrei ps2EntryRunner.exe.")
+        state = LauncherState(None, "Could not find ps2EntryRunner.exe.")
         self.assertFalse(state.play(lambda layout: StartResult(True)))
         self.assertIn("ps2EntryRunner.exe", state.locate_error)
 

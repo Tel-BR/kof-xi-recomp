@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+     xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+     viewBox="0 0 480 300" width="480" height="300">
+  <title>Dual-stick controller diagram</title>
+  <defs>
+    <linearGradient id="grad-controller-shell" x2="0" y2="1">
+      <stop offset="0" stop-color="#52606d"/>
+      <stop offset=".51" stop-color="#2a333e"/>
+      <stop offset="1" stop-color="#171e26"/>
+    </linearGradient>
+    <linearGradient id="grad-button-face" x2="0" y2="1">
+      <stop offset="0" stop-color="#56626c"/>
+      <stop offset="1" stop-color="#222b34"/>
+    </linearGradient>
+  </defs>
+  <g id="layer-triggers" inkscape:groupmode="layer" inkscape:label="Shoulder controls">
+    <rect x="58" y="31" width="105" height="41" rx="14" fill="#28343e" stroke="#bccbd3" stroke-width="3"/>
+    <rect x="317" y="31" width="105" height="41" rx="14" fill="#28343e" stroke="#bccbd3" stroke-width="3"/>
+    <path d="M67 48h87m172 0h87" fill="none" stroke="#8b9aa7" stroke-width="3"/>
+  </g>
+  <g id="layer-shell" inkscape:groupmode="layer" inkscape:label="Controller shell">
+    <path d="M114 53c34 0 55 15 70 22h112c15-7 36-22 70-22 46 0 73 31 80 67l18 105c4 25-7 44-27 47-14 2-27-3-39-14l-54-50c-10-9-27-15-42-15H178c-15 0-32 6-42 15l-54 50c-12 11-25 16-39 14-20-3-31-22-27-47l18-105c7-36 34-67 80-67Z"
+          fill="url(#grad-controller-shell)" stroke="#d6dfe5" stroke-width="3"/>
+    <path d="M37 137c5-32 26-64 64-73m342 73c-5-32-26-64-64-73" fill="none" stroke="#f19344" stroke-width="3" stroke-linecap="round"/>
+    <path d="M31 211c-2 22 0 42 18 44 8 1 15-2 23-9m377-35c2 22 0 42-18 44-8 1-15-2-23-9"
+          fill="none" stroke="#8295a5" stroke-width="2" stroke-linecap="round"/>
+    <path d="M207 84h66l-9 37h-48Z" fill="#212a34" stroke="#738593" stroke-width="2"/>
+    <rect x="218" y="87" width="44" height="3" rx="1.5" fill="#ee8a3a"/>
+  </g>
+  <g id="layer-inputs" inkscape:groupmode="layer" inkscape:label="Directional, face and stick controls">
+    <circle cx="108" cy="119" r="44" fill="#161e27" stroke="#8496a4" stroke-width="2"/>
+    <path d="M97 86h22v22h22v22h-22v22H97v-22H75v-22h22Z" fill="url(#grad-button-face)" stroke="#b5c8d3" stroke-width="2" stroke-linejoin="round"/>
+    <path d="M103 98l5-6 5 6m-10 42 5 6 5-6m-26-26-6 5 6 5m42-10 6 5-6 5" fill="none" stroke="#f1f5f8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="372" cy="119" r="51" fill="#161e27" stroke="#8496a4" stroke-width="2"/>
+    <g fill="url(#grad-button-face)" stroke="#abbac5" stroke-width="1.5">
+      <circle cx="372" cy="89" r="14"/><circle cx="342" cy="119" r="14"/>
+      <circle cx="402" cy="119" r="14"/><circle cx="372" cy="149" r="14"/>
+    </g>
+    <path d="M372 81l8 13h-16Z" fill="none" stroke="#79ead0" stroke-width="2" stroke-linejoin="round"/>
+    <rect x="336" y="113" width="12" height="12" rx="1" fill="none" stroke="#f5b6df" stroke-width="2"/>
+    <circle cx="402" cy="119" r="6" fill="none" stroke="#ff967a" stroke-width="2"/>
+    <path d="M367 144l10 10m0-10-10 10" stroke="#9bd3ff" stroke-width="2" stroke-linecap="round"/>
+    <g stroke="#8296a7" stroke-width="2">
+      <circle cx="177" cy="167" r="36" fill="#151d26"/><circle cx="303" cy="167" r="36" fill="#151d26"/>
+      <circle cx="177" cy="167" r="25" fill="url(#grad-button-face)"/><circle cx="303" cy="167" r="25" fill="url(#grad-button-face)"/>
+    </g>
+    <g fill="none" stroke="#b7c9d5" stroke-width="1.5" stroke-dasharray="2 4">
+      <circle cx="177" cy="167" r="19"/><circle cx="303" cy="167" r="19"/>
+    </g>
+    <rect x="207" y="133" width="21" height="9" rx="4.5" fill="#18212a" stroke="#b5c8d3"/>
+    <rect x="252" y="133" width="21" height="9" rx="4.5" fill="#18212a" stroke="#b5c8d3"/>
+    <path d="M235 162h10" stroke="#ff9b53" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>
+
