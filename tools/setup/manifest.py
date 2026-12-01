@@ -26,6 +26,7 @@ PATCH_ORDER = (
     "vu1-usage",
     "gs-display-and-trace",
     "field-mode-display",
+    "frame-input",
 )
 
 

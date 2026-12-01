@@ -155,18 +155,73 @@ class FrameLoop:
         return record
 
 
+def trace_preimage(trace: Sequence[FrameRecord]) -> bytes:
+    """The byte stream ``trace_digest`` hashes: frame index, latched snapshots and every pad read, in order.
+
+    Per frame: u64 index, then for each port ``00`` (no pad) or ``01`` + 18 bytes, then u32 read count, then per
+    read u8 port and ``00`` or ``01`` + 18 bytes (all little endian). The runtime writes this same layout to the
+    file named by ``DOD_FRAME_TRACE`` (one frame per write), so its digest is ``digest_runtime_trace(path)``.
+    """
+    out = bytearray()
+    for rec in trace:
+        out += struct.pack("<Q", rec.frame)
+        for snap in rec.latched:
+            out += b"\x00" if snap is None else b"\x01" + snap
+        out += struct.pack("<I", len(rec.reads))
+        for read in rec.reads:
+            out += struct.pack("<B", read.port)
+            out += b"\x00" if read.data is None else b"\x01" + read.data
+    return bytes(out)
+
+
 def trace_digest(trace: Sequence[FrameRecord]) -> str:
     """SHA-256 over frame indices, latched snapshots and every pad read, in order."""
-    h = hashlib.sha256()
-    for rec in trace:
-        h.update(struct.pack("<Q", rec.frame))
-        for snap in rec.latched:
-            h.update(b"\x00" if snap is None else b"\x01" + snap)
-        h.update(struct.pack("<I", len(rec.reads)))
-        for read in rec.reads:
-            h.update(struct.pack("<B", read.port))
-            h.update(b"\x00" if read.data is None else b"\x01" + read.data)
-    return h.hexdigest()
+    return hashlib.sha256(trace_preimage(trace)).hexdigest()
+
+
+def digest_runtime_trace(path) -> str:
+    """SHA-256 of a trace file written by the runtime (``DOD_FRAME_TRACE``), after checking its structure.
+
+    The file must hold whole frames numbered 0, 1, 2, ... so a cut-off or reordered file is an error, not a
+    digest that happens to differ. Equal files from two independent runs give equal digests.
+    """
+    try:
+        raw = Path(path).read_bytes()
+    except OSError as exc:
+        raise FrameBoundaryError(f"cannot read frame trace: {exc}") from exc
+    if not raw:
+        raise FrameBoundaryError("frame trace is empty")
+    pos, frame = 0, 0
+
+    def take(count):
+        nonlocal pos
+        if pos + count > len(raw):
+            raise FrameBoundaryError(f"frame trace is truncated inside frame {frame}")
+        chunk = raw[pos:pos + count]
+        pos += count
+        return chunk
+
+    def take_snapshot():
+        flag = take(1)[0]
+        if flag == 0:
+            return
+        if flag != 1:
+            raise FrameBoundaryError(f"bad snapshot flag {flag} in frame {frame}")
+        take(PORT_BYTES)
+
+    while pos < len(raw):
+        (index,) = struct.unpack("<Q", take(8))
+        if index != frame:
+            raise FrameBoundaryError(f"frame trace jumps from {frame - 1} to {index}")
+        for _ in range(PORTS):
+            take_snapshot()
+        (reads,) = struct.unpack("<I", take(4))
+        for _ in range(reads):
+            if take(1)[0] >= PORTS:
+                raise FrameBoundaryError(f"bad port in a pad read of frame {frame}")
+            take_snapshot()
+        frame += 1
+    return hashlib.sha256(raw).hexdigest()
 
 
 def run_stream(source, frames: int, guest: Callable[[FrameLoop], None]) -> FrameLoop:

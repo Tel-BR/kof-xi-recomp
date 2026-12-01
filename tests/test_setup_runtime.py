@@ -96,7 +96,13 @@ class ManifestTests(unittest.TestCase):
     def test_display_fix_patch_follows_the_patches_it_builds_on(self):
         order = list(manifest.PATCH_ORDER)
         # field-mode-display (#20) edits the libgraph display stubs that gs-display-and-trace sets up.
-        self.assertEqual(order[-2:], ["gs-display-and-trace", "field-mode-display"])
+        self.assertEqual(order[-3:-1], ["gs-display-and-trace", "field-mode-display"])
+
+    def test_frame_input_patch_is_last_and_follows_replay(self):
+        order = list(manifest.PATCH_ORDER)
+        # frame-input (#31) edits EeScheduler.cpp, Pad.cpp and ps2_pad.cpp as the other patches leave them.
+        self.assertEqual(order[-1], "frame-input")
+        self.assertLess(order.index("replay"), order.index("frame-input"))
 
     def test_fixer_is_pinned_to_a_full_commit(self):
         self.assertRegex(manifest.FIXER_COMMIT, r"^[0-9a-f]{40}$")

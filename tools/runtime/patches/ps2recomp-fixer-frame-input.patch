@@ -1,0 +1,305 @@
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/include/ps2_frame_input.h b/third_party/src/PS2Recomp/ps2xRuntime/include/ps2_frame_input.h
+new file mode 100644
+index 0000000..9c4c9ee
+--- /dev/null
++++ b/third_party/src/PS2Recomp/ps2xRuntime/include/ps2_frame_input.h
+@@ -0,0 +1,184 @@
++#pragma once
++
++// Frame boundary and per-frame input latch (ticket #31, parent #6).
++//
++// Executable spec: tools/runtime/frame_input.py. Contract: docs/agents/frame-boundary-input-contract.md.
++//
++// The EE executor runs every guest thread on one host thread, so while EeScheduler::processEvent handles a
++// VBlankStart no guest code runs: that is the park. At that point the previous frame ends (trace record, boundary
++// hooks) and the next one begins (one input sample per port). Every scePadRead in a frame returns that sample.
++//
++// Executor thread only: nothing here is synchronised.
++//
++// DOD_FRAME_TRACE=<file> writes, one write per frame, the byte stream that trace_digest() hashes in the Python
++// model (frame index, latched snapshots, every pad read; see trace_preimage() in tools/runtime/frame_input.py).
++// A snapshot is 18 bytes: bytes 2..19 of the 32-byte libpad packet (2 buttons, 4 sticks, 12 pressures).
++
++#include <array>
++#include <cstddef>
++#include <cstdint>
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++#include <functional>
++#include <vector>
++
++namespace ps2x::frame_input
++{
++    constexpr int kPorts = 2;
++    constexpr std::size_t kPacketBytes = 32;
++    constexpr std::size_t kSnapshotOffset = 2;
++    constexpr std::size_t kSnapshotBytes = 18;
++
++    // Fills one port's 32-byte packet; returns false when no pad is present (the packet is then neutral).
++    using Sampler = std::function<bool(int port, std::uint8_t *packet)>;
++    using Hook = std::function<void(std::uint64_t frame, const std::array<bool, kPorts> &present,
++                                    const std::array<std::array<std::uint8_t, kPacketBytes>, kPorts> &packets)>;
++
++    struct Read
++    {
++        std::uint8_t port;
++        bool present;
++        std::array<std::uint8_t, kSnapshotBytes> snapshot;
++    };
++
++    struct State
++    {
++        bool armed = false;
++        bool inFrame = false;
++        std::uint64_t frame = 0;
++        std::array<bool, kPorts> present{};
++        std::array<std::array<std::uint8_t, kPacketBytes>, kPorts> packets{};
++        std::vector<Read> reads;
++        std::vector<Hook> hooks;
++        std::FILE *trace = nullptr;
++    };
++
++    inline State &state()
++    {
++        static State s;
++        return s;
++    }
++
++    [[noreturn]] inline void fail(const char *what)
++    {
++        std::fprintf(stderr, "[frame-input] FATAL: %s\n", what);
++        std::fflush(stderr);
++        std::abort();
++    }
++
++    inline bool snapshotPresent(const std::uint8_t *packet)
++    {
++        for (std::size_t i = 0; i < kSnapshotBytes; ++i)
++            if (packet[kSnapshotOffset + i] != 0)
++                return true;
++        return false;
++    }
++
++    // After a requested stop the executor may still finish its slice: later pad reads use the legacy path.
++    inline void disarm()
++    {
++        State &s = state();
++        s.armed = false;
++        s.inFrame = false;
++    }
++
++    // Hooks fire once per frame, in registration order, after the guest is parked and before the next latch.
++    inline void addBoundaryHook(Hook hook) { state().hooks.push_back(std::move(hook)); }
++
++    // Latch the input of `frame`: the only place the input source is read, once per port.
++    inline void beginFrame(std::uint64_t frame, const Sampler &sample)
++    {
++        State &s = state();
++        if (s.inFrame)
++            fail("beginFrame while a frame is still running");
++        s.frame = frame;
++        for (int port = 0; port < kPorts; ++port)
++        {
++            s.packets[port].fill(0);
++            const bool sampled = sample(port, s.packets[port].data());
++            s.present[port] = sampled && snapshotPresent(s.packets[port].data());
++        }
++        s.reads.clear();
++        s.inFrame = true;
++    }
++
++    // Arm at the start of a run (frame 0). Opens DOD_FRAME_TRACE once.
++    inline void arm(std::uint64_t firstFrame, const Sampler &sample)
++    {
++        State &s = state();
++        s.inFrame = false;
++        s.armed = true;
++        if (!s.trace)
++            if (const char *path = std::getenv("DOD_FRAME_TRACE"))
++                if (*path)
++                {
++                    s.trace = std::fopen(path, "wb");
++                    if (!s.trace)
++                        fail("cannot open DOD_FRAME_TRACE for writing");
++                }
++        beginFrame(firstFrame, sample);
++    }
++
++    inline void putU32(std::vector<std::uint8_t> &out, std::uint32_t v)
++    {
++        for (int i = 0; i < 4; ++i)
++            out.push_back(static_cast<std::uint8_t>(v >> (8 * i)));
++    }
++
++    inline void putSnapshot(std::vector<std::uint8_t> &out, bool present, const std::uint8_t *snapshot)
++    {
++        out.push_back(present ? 1 : 0);
++        if (present)
++            out.insert(out.end(), snapshot, snapshot + kSnapshotBytes);
++    }
++
++    // The guest is parked: write the frame's trace record, then fire the boundary hooks.
++    inline void endFrame()
++    {
++        State &s = state();
++        if (!s.armed || !s.inFrame)
++            return;
++        s.inFrame = false; // from here a scePadRead is a bug until the next beginFrame
++        if (s.trace)
++        {
++            std::vector<std::uint8_t> out;
++            putU32(out, static_cast<std::uint32_t>(s.frame));
++            putU32(out, static_cast<std::uint32_t>(s.frame >> 32));
++            for (int port = 0; port < kPorts; ++port)
++                putSnapshot(out, s.present[port], s.packets[port].data() + kSnapshotOffset);
++            putU32(out, static_cast<std::uint32_t>(s.reads.size()));
++            for (const Read &r : s.reads)
++            {
++                out.push_back(r.port);
++                putSnapshot(out, r.present, r.snapshot.data());
++            }
++            std::fwrite(out.data(), 1, out.size(), s.trace);
++            std::fflush(s.trace);
++        }
++        for (const Hook &hook : s.hooks)
++            hook(s.frame, s.present, s.packets);
++    }
++
++    // What scePadRead returns. Returns false when the latch is not armed (unit tests that call the stub without a
++    // scheduler); once armed, a read outside a frame is a fatal error and a read in a frame is always the latch.
++    inline bool read(int port, std::uint8_t *packet)
++    {
++        State &s = state();
++        if (!s.armed)
++            return false;
++        if (port < 0 || port >= kPorts)
++            return false;
++        if (!s.inFrame)
++            fail("scePadRead outside a frame: the guest is parked");
++        std::memcpy(packet, s.packets[port].data(), kPacketBytes);
++        Read r{};
++        r.port = static_cast<std::uint8_t>(port);
++        r.present = s.present[port];
++        std::memcpy(r.snapshot.data(), s.packets[port].data() + kSnapshotOffset, kSnapshotBytes);
++        if (!r.present)
++            r.snapshot.fill(0);
++        s.reads.push_back(r);
++        return true;
++    }
++}
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+index 5caad2a..b155015 100644
+--- a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
++++ b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/EeScheduler.cpp
+@@ -3,8 +3,10 @@
+ #include "../gs/dod_pcsx2_gs.h"
+ #include "ps2_gs_pacing.h"
+ #include "ps2_run_limit.h"
++#include "ps2_frame_input.h"
+ 
+ extern bool g_ps2GuestUnwinding;
++bool dodLatchPadState(int port, uint8_t *data, size_t size); // [#31] ps2_pad.cpp
+ void dodCallHistTick(uint64_t field); // [DoD] ps2_runtime.cpp
+ extern int g_dodCurrentThreadId;       // [DoD] ps2_runtime.cpp diagnostics
+ 
+@@ -585,6 +587,10 @@ void EeScheduler::reset(uint8_t *rdram, const R5900Context &mainContext)
+     m_gsVSyncCallbackSp = 0;
+     m_runtime.memory().gs().vsyncTick.store(0u, std::memory_order_release);
+     m_runtime.memory().resetEeTimers();
++    // [#31] Frame 0 starts here: latch its input before any guest code runs.
++    ps2x::frame_input::arm(0u, [](int port, uint8_t *packet) {
++        return dodLatchPadState(port, packet, ps2x::frame_input::kPacketBytes);
++    });
+ 
+     GuestThread main{};
+     main.id = kMainThreadId;
+@@ -973,7 +979,10 @@ void EeScheduler::accountCycles(uint32_t cycles) noexcept
+     // grows with the cycles generated code reports; kernel calls and thread switches report almost none. A guest loop
+     // that mostly switches threads therefore ran at ~2 VSyncs a second (Dawn of Dreams' loader poll). When the host
+     // clock is well past the next event and the EE count still lags, move the count up to the event.
+-    if (++m_hostCatchUpCountdown >= 1024u)
++    // [#31] DOD_FRAME_DETERMINISTIC=1: no wall-clock catch-up, so the EE cycle at which a field fires does not depend
++    // on host speed (the frame boundary must be repeatable). Default unchanged.
++    static const bool frameDeterministic = std::getenv("DOD_FRAME_DETERMINISTIC") != nullptr;
++    if (!frameDeterministic && ++m_hostCatchUpCountdown >= 1024u)
+     {
+         m_hostCatchUpCountdown = 0;
+         const uint64_t nextCycle = m_nextDeadlineCycle.load(std::memory_order_acquire);
+@@ -2748,6 +2757,9 @@ void EeScheduler::processEvent(const EeEvent &event)
+         requestStop();
+         break;
+     case EeEventType::VBlankStart:
++        // [#31] Frame boundary. Every guest thread is parked here (one executor, no guest code inside processEvent):
++        // end frame N-1 (trace record, boundary hooks), then latch the input of frame N below.
++        ps2x::frame_input::endFrame();
+         if (auto *perf = dodWaitPerf(this)) perf->report();
+         ++m_vsyncTick;
+         m_runtime.memory().gs().vsyncTick.store(m_vsyncTick, std::memory_order_release);
+@@ -2755,8 +2767,12 @@ void EeScheduler::processEvent(const EeEvent &event)
+         {
+             std::fprintf(stderr, "[runner] reached VSync %llu\n", static_cast<unsigned long long>(m_vsyncTick));
+             m_runtime.requestStop();
++            ps2x::frame_input::disarm();
+             break;
+         }
++        ps2x::frame_input::beginFrame(m_vsyncTick, [](int port, uint8_t *packet) {
++            return dodLatchPadState(port, packet, ps2x::frame_input::kPacketBytes);
++        });
+         if ((m_vsyncTick & 1u) != 0u)
+         {
+             m_runtime.memory().gs().csr.fetch_or(0x2000ull, std::memory_order_acq_rel);
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Pad.cpp b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Pad.cpp
+index 54a915b..ed9fbd4 100644
+--- a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Pad.cpp
++++ b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/Kernel/Stubs/Pad.cpp
+@@ -2,6 +2,7 @@
+ #include "Pad.h"
+ #include "GuestAddress.h"
+ #include "../../dod_gamepad.h"
++#include "ps2_frame_input.h"
+ 
+ namespace ps2_stubs
+ {
+@@ -307,7 +308,10 @@ namespace ps2_stubs
+             uint8_t backendData[32]{};
+             if (!useOverride)
+             {
+-                if (runtime && runtime->padBackend().readState(port, slot, backendData, sizeof(backendData)))
++                // [#31] Inside a frame every read returns the snapshot latched at the frame boundary. The backend is
++                // read directly only while the latch is not armed (tests that call the stub without a scheduler).
++                const bool latched = ps2x::frame_input::read(port, backendData);
++                if (latched || (runtime && runtime->padBackend().readState(port, slot, backendData, sizeof(backendData))))
+                 {
+                     state.buttons = static_cast<uint16_t>(backendData[2] | (backendData[3] << 8));
+                     state.rx = backendData[4];
+diff --git a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/ps2_pad.cpp b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/ps2_pad.cpp
+index 433be0a..82fccbf 100644
+--- a/third_party/src/PS2Recomp/ps2xRuntime/src/lib/ps2_pad.cpp
++++ b/third_party/src/PS2Recomp/ps2xRuntime/src/lib/ps2_pad.cpp
+@@ -470,6 +470,25 @@ bool PSPadBackend::readState(int port, int /*slot*/, uint8_t *data, size_t size)
+     return readHostPadSnapshot(data, size, true);
+ }
+ 
++// [#31] One input sample for the frame latch (ps2_frame_input.h), called by EeScheduler once per port at each frame
++// boundary: the recorded replay packet for the current frame, or the live host pad. Fills a full 32-byte packet either
++// way (neutral when absent) and returns false only when no pad is present, so the trace can tell "no pad" from a
++// neutral pad. A free function, not a PSPadBackend member, so ps2_pad.h (included by every generated file) is unchanged.
++bool dodLatchPadState(int port, uint8_t *data, size_t size)
++{
++    if (!data || size < 32)
++        return false;
++    if (const auto readReplay = ps2x::run_control::replayPadState)
++    {
++        if (readReplay(port, data))
++            return true;
++        const HostPadSnapshot neutral;
++        std::memcpy(data, neutral.data, sizeof(neutral.data));
++        return false;
++    }
++    return readHostPadSnapshot(data, size, true);
++}
++
+ // Configuration / device-presence queries must not acknowledge input events.
+ bool dodPeekHostPadInput(uint8_t *data, size_t size)
+ {

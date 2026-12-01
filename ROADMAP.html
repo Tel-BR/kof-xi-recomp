@@ -858,7 +858,7 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "en": "Task 5: Seam 3 - Rollback Netplay Engine and Synctest Suite",
       "summary": "Portão de rollback do Marco 2 dividido em 7 tickets tracer-bullet (#31 a #37) mais medição (#29) e determinismo (#30). O ponto de partida é a fronteira de quadro e entradas (#31).",
       "todo": [
-        "Fronteira de quadro repetível e um retrato de entrada por jogador por quadro (#31 com a #10): modelo de referência e testes prontos; falta o patch no runtime",
+        "Fronteira de quadro repetível e um retrato de entrada por jogador por quadro (#31 com a #10): código no runtime e digest igual em 3 execuções reais; falta o dono fechar a #31 e a #10 tirar o caminho SIO2 do IOP",
         "Pesquisa de tecnologias de código aberto para matchmaking e transporte online (#32)",
         "Salvar e restaurar estado da simulação com teste de 1 quadro (#33)",
         "Sem efeitos colaterais duplicados na ressimulação (#34)",
@@ -873,9 +873,10 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
         "docs/adr/0002-iop-rollback-and-subsystems.md"
       ],
       "evidence": [
-        "Modelo de referência tools/runtime/frame_input.py + tests/test_frame_input.py + docs/agents/frame-boundary-input-contract.md (#31, ainda sem hash)"
+        "Modelo de referência tools/runtime/frame_input.py + tests/test_frame_input.py + docs/agents/frame-boundary-input-contract.md (#31)",
+        "Patch ps2recomp-fixer-frame-input.patch (#31): 3 execuções reais de 3000 quadros com o mesmo digest no modo determinístico"
       ],
-      "prompt": "/implement #31\n\nRuntime track, needs runtime.lock. Reference model and contract are done (tools/runtime/frame_input.py, docs/agents/frame-boundary-input-contract.md).\nGoal: patch the runtime so the vsync step parks guest threads, latches one snapshot per port per frame and scePadRead returns it.\nDone when: the injected-input digest from two independent real runs matches (trace_digest).\nCoordinate: #10 (native pad stubs)."
+      "prompt": "/implement #33\n\nThe frame boundary and per-frame input latch are in (#31, frame-boundary-input-contract.md).\nGoal: save and restore the simulation state at the frame boundary (ADR-0004 regions) with a one-frame test.\nDone when: restore at frame N, run one frame, and the state equals the uninterrupted run.\nCoordinate: #29 (cost measurement), #34 (no duplicate side effects on resimulation)."
     },
     {
       "n": "29",
@@ -1163,23 +1164,38 @@ svg.edges path.soft.lit{stroke:var(--ink-2)}
       "lane": "rollback",
       "col": 5,
       "row": 2,
-      "status": "ready",
+      "status": "active",
       "kind": "Fronteira",
       "uses": "runtime",
       "short": "Fronteira de quadro",
       "pt": "Fronteira de quadro repetível e entradas determinísticas por quadro",
       "en": "Establish repeatable frame boundary and deterministic per-frame input latching",
-      "summary": "Ponto de sincronização no fim de cada quadro simulado com threads estacionadas, capturando uma entrada por jogador por quadro.",
+      "summary": "Ponto de sincronização no fim de cada quadro simulado com threads estacionadas, capturando uma entrada por jogador por quadro. Código e execuções reais prontos: o scePadRead devolve o retrato travado no vsync e duas execuções independentes dão o mesmo digest.",
       "todo": [
-        "Fronteira de quadro estacionando a execução do jogo no fim de cada quadro",
-        "Retrato único de entrada por jogador devolvido em todo scePadRead (com a #10)",
-        "Interface de injeção offline de entradas determinísticas",
-        "Teste automatizado de reprodução de entradas idênticas"
+        "Dono revisar e fechar a #31 no GitHub",
+        "Decidir se DOD_FRAME_DETERMINISTIC passa a ser o padrão nas builds de rollback (desliga o catch-up por relógio; no modo normal o ciclo do vsync continua dependendo da velocidade do PC)",
+        "#10: tirar SIO2MAN, PADMAN, MCMAN e MCSERV, para o latch ser o único leitor da entrada; o caminho SIO2 do IOP ainda lê o provedor por conta própria",
+        "Cobrir a causa do jitter além do catch-up (eventos postados por outras threads, forgiveGsWait) se a #30 achar divergência em lutas longas"
       ],
       "docs": [
-        "docs/adr/0002-iop-rollback-and-subsystems.md"
+        "docs/adr/0002-iop-rollback-and-subsystems.md",
+        "docs/agents/frame-boundary-input-contract.md"
       ],
-      "prompt": "/implement #31\n\nEstablish a repeatable frame boundary during a Complete Fight, park guest execution, and latch one deterministic input snapshot per player per frame (coordinating with #10)."
+      "prompt": "/implement #10\n\nThe frame latch is in (#31): scePadRead returns the snapshot latched at the frame boundary and two real runs match (trace_digest).\nGoal: make the latch the only input reader: stop loading SIO2MAN, PADMAN, MCMAN, MCSERV; P1 and P2 move independently; a physical joystick completes a fight to the result screen; saves still work from mc0/; run_replay.bat still drives the game.\nDone when: the injected-input digest still matches across two runs and the IOP no longer reads the pad provider.\nCoordinate: #31 (latch, DOD_FRAME_DETERMINISTIC decision), #22 (launcher).",
+      "done": [
+        "Fronteira de quadro no EeScheduler (VBlankStart): a EE roda todas as threads do jogo em um executor, então dentro do processEvent nada do jogo executa; o quadro N-1 fecha, os ganchos disparam e a entrada do quadro N é travada, uma amostra por porta (ps2_frame_input.h)",
+        "scePadRead devolve o retrato travado do quadro; leitura fora de um quadro com o latch armado aborta com mensagem [frame-input] FATAL",
+        "Injeção offline: o replay .p2m2 é lido por índice de quadro (replayPadState), nunca por hora do PC; DOD_FRAME_TRACE grava o trace e digest_runtime_trace() dá o digest",
+        "Patch tools/runtime/patches/ps2recomp-fixer-frame-input.patch (último da série, aplica limpo sobre os anteriores); runtime compilado e as execuções abaixo feitas com ele",
+        "Aceite: 3 execuções reais independentes de 3000 quadros do replay com DOD_FRAME_DETERMINISTIC=1 deram o mesmo digest (9308631d3b56…01072d71; valor completo na evidência) e 0 quadros com retrato ou contagem de leituras diferente",
+        "Sem DOD_FRAME_DETERMINISTIC, 2 execuções deram retratos idênticos, mas contagens de scePadRead por quadro diferentes em 218 de 3000 quadros: o catch-up por relógio do PC em accountCycles move o ciclo do vsync",
+        "Modelo e contrato: tools/runtime/frame_input.py (trace_preimage, digest_runtime_trace), 24 testes em tests/test_frame_input.py; suíte completa passando (189 antes do último teste). O aceite se repete com python -m tools.runtime.frame_trace_check --replay <p2m2> (exige runtime.lock)"
+      ],
+      "evidence": [
+        "Modelo de referência tools/runtime/frame_input.py + tests/test_frame_input.py + docs/agents/frame-boundary-input-contract.md",
+        "Patch ps2recomp-fixer-frame-input.patch; execuções reais com replay power-on, 3000 quadros: digest idêntico 9308631d3b56c3f833eff0f6ddb2ada9df766c512ccb94599a7f324301072d71 em 3 execuções (modo determinístico); modo normal divergiu em 218 quadros por contagem de leituras",
+        "feat(runtime): latch one input snapshot per port at the frame boundary (#31) — hash a registrar no próximo commit"
+      ]
     },
     {
       "n": "32",

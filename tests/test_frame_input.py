@@ -6,9 +6,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tools.runtime.frame_trace_check import compare
 from tools.runtime.frame_input import (
     P2M2_FRAME_COUNT_OFFSET, P2M2_HEADER_BYTES, PORT_BYTES, FrameBoundaryError, FrameLoop,
-    InjectedInput, run_stream, trace_digest)
+    InjectedInput, digest_runtime_trace, run_stream, trace_digest, trace_preimage)
 
 
 def pad(button_low, stick=0x80):
@@ -170,3 +171,54 @@ class TestP2m2(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestRuntimeTraceFile(unittest.TestCase):
+    """The runtime (DOD_FRAME_TRACE) writes the exact byte stream that trace_digest hashes."""
+
+    def test_preimage_hashes_to_trace_digest(self):
+        import hashlib
+        loop = run_stream(InjectedInput(recording(30)), 30, polling_guest)
+        self.assertEqual(hashlib.sha256(trace_preimage(loop.trace)).hexdigest(), trace_digest(loop.trace))
+
+    def test_digest_of_a_runtime_trace_file_matches_the_model(self):
+        loop = run_stream(InjectedInput(recording(30)), 30, polling_guest)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "frame_trace.bin"
+            path.write_bytes(trace_preimage(loop.trace))
+            self.assertEqual(digest_runtime_trace(path), trace_digest(loop.trace))
+
+    def test_a_missing_or_empty_trace_file_is_an_error(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            with self.assertRaises(FrameBoundaryError):
+                digest_runtime_trace(Path(tmp) / "absent.bin")
+            empty = Path(tmp) / "empty.bin"
+            empty.write_bytes(b"")
+            with self.assertRaises(FrameBoundaryError):
+                digest_runtime_trace(empty)
+
+    def test_a_truncated_trace_file_is_an_error(self):
+        loop = run_stream(InjectedInput(recording(5)), 5, polling_guest)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "cut.bin"
+            path.write_bytes(trace_preimage(loop.trace)[:-3])
+            with self.assertRaises(FrameBoundaryError):
+                digest_runtime_trace(path)
+
+
+class TestAcceptanceCompare(unittest.TestCase):
+    """The comparison step of tools/runtime/frame_trace_check.py (the runs themselves need the game)."""
+
+    def test_equal_digests_match(self):
+        equal, text = compare(["ab" * 32] * 3)
+        self.assertTrue(equal)
+        self.assertIn("MATCH", text)
+
+    def test_one_different_digest_is_a_mismatch(self):
+        equal, text = compare(["ab" * 32, "cd" * 32])
+        self.assertFalse(equal)
+        self.assertIn("MISMATCH", text)
+
+    def test_a_single_run_cannot_prove_repeatability(self):
+        equal, _ = compare(["ab" * 32])
+        self.assertFalse(equal)
