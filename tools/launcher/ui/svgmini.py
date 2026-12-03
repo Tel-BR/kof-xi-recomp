@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """A small SVG renderer for the two plain vector assets (menu background and controller diagram).
 
 It handles what those files use: g, rect, circle, polygon, path (M m L l H h V v C c Z z), solid colours, linear and radial

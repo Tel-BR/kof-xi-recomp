@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """Stacks the launcher picture: neutral background, disc, shade and frame, then the screen on top."""
 
 import math

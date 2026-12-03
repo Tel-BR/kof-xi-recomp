@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 # Samples per-thread CPU of ps2EntryRunner between two instants in the middle of a run (issue #8 profile).
 param([int]$StartAfter = 100, [int]$Window = 60, [string]$Out = "threads.txt")
 Add-Type -Namespace W -Name K -MemberDefinition @'

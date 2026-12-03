@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+// Additional terms under GPLv3 section 7 apply: see NOTICE.
 // Native launcher, disc prototype (ADR-0007): the V2 disc drawn by the graphics card.
 //
 // The disc layers are baked once by tools/launcher-native/bake_disc.py. Every frame the card combines them

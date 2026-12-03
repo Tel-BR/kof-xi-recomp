@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """Bind one recompiled guest function in private runner sources to an existing host stub."""
 
 import argparse

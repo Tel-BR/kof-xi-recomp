@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """Original-game-ISO check of the launcher (ADR-0003, V2 handoff). Images are built in memory from
 invented bytes: no game data is used here."""
 

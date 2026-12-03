@@ -17,7 +17,7 @@ Last reviewed: **2026-11-30** (issue #8), against the license files in the pinne
 | **Urban Reign wrapper** (`dod_pcsx2_gs.cpp` and the `pcsx2-gs` layout) | Runtime side of the PCSX2 GS bridge and the C interface that builds PCSX2's GS into a DLL | Adapted by the Fixer from [thiagordsfx/urban-reign-recomp](https://github.com/thiagordsfx/urban-reign-recomp) `gs_pcsx2_backend.cpp` and its `thirdparty/pcsx2` layout | GPL-3.0, as the Fixer declares |
 | **DirectX-Headers** | `include/` needed by PCSX2's DX12 code | [microsoft/DirectX-Headers](https://github.com/microsoft/DirectX-Headers) commit `461ef51` | MIT (`directx-headers/LICENSE` in the Fixer) |
 
-Our own code (the launcher, `tools/`, the runtime patches and the documentation) is GPL-3.0 as well. A runtime patch is a derivative of the file it changes and keeps that file's license.
+Our own code (the launcher, `tools/` and the runtime patches) is GPL-3.0 as well, with the additional terms under section 7 stated in `NOTICE` (attribution and marking of modified versions). Those terms cover only our own material. A runtime patch is a derivative of the file it changes and keeps that file's license. Our documentation (Markdown under `docs/`, `GLOSSARY.md` and `README.md`) is CC BY-SA 4.0. See ADR-0009.
 
 ## Also built into the runtime or shipped next to it
 
@@ -55,7 +55,7 @@ O KOF XI Recomp é distribuído sob a **GNU General Public License v3.0** (`LICE
 | **Wrapper do Urban Reign** (`dod_pcsx2_gs.cpp` e a organização `pcsx2-gs`) | Lado do runtime da ponte com o GS do PCSX2 e a interface em C que compila o GS do PCSX2 numa DLL | Adaptado pelo Fixer do [thiagordsfx/urban-reign-recomp](https://github.com/thiagordsfx/urban-reign-recomp) `gs_pcsx2_backend.cpp` e da organização `thirdparty/pcsx2` dele | GPL-3.0, como o Fixer declara |
 | **DirectX-Headers** | `include/` exigido pelo código DX12 do PCSX2 | [microsoft/DirectX-Headers](https://github.com/microsoft/DirectX-Headers) commit `461ef51` | MIT (`directx-headers/LICENSE` no Fixer) |
 
-O nosso código (o launcher, `tools/`, os patches do runtime e a documentação) também é GPL-3.0. Um patch do runtime é derivado do arquivo que altera e mantém a licença desse arquivo.
+O nosso código (o launcher, `tools/` e os patches do runtime) também é GPL-3.0, com os termos adicionais pela seção 7 escritos no `NOTICE` (atribuição e identificação de versões modificadas). Esses termos cobrem só o nosso material. Um patch do runtime é derivado do arquivo que altera e mantém a licença desse arquivo. A nossa documentação (Markdown em `docs/`, `GLOSSARY.md` e `README.md`) é CC BY-SA 4.0. Veja a ADR-0009.
 
 ## Também dentro do runtime ou junto dele
 

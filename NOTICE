@@ -1,0 +1,97 @@
+KOF XI Recomp
+Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+https://github.com/Tel-BR/kof-xi-recomp
+
+LICENSING
+
+- Code: GNU General Public License version 3 (see LICENSE), with the
+  additional terms below. SPDX: GPL-3.0-only.
+- Documentation (Markdown files under docs/, GLOSSARY.md and README.md):
+  Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0),
+  https://creativecommons.org/licenses/by-sa/4.0/
+- Third-party components keep their own licenses. See THIRD_PARTY_NOTICES.md.
+- This repository contains nothing from the games. Users supply their own
+  disc images.
+
+ADDITIONAL TERMS UNDER SECTION 7 OF THE GNU GPL VERSION 3
+
+These terms supplement the GNU GPL version 3 for the material in this
+repository whose copyright is held by Tel Santana Leite and KOF XI Recomp
+contributors, including their contributions inside files that originate
+elsewhere (such as the runtime patches). They do not apply to third-party
+code, which keeps its own terms.
+
+1. Attribution (section 7(b)). If you convey this material, or a work based
+   on it, you must preserve its copyright notices and keep the following
+   attribution, or a reasonable equivalent that names the same authors and
+   links to the same repository:
+
+       Based on KOF XI Recomp by Tel Santana Leite and contributors
+       https://github.com/Tel-BR/kof-xi-recomp
+
+   The attribution must appear in the Appropriate Legal Notices of the work
+   (for example an "About" or "Credits" item in its user interface). If the
+   work has no interactive user interface, it must appear in the work's
+   documentation or README.
+
+2. Origin and modified versions (section 7(c)). You must not misrepresent
+   the origin of this material or present it as your own work. A modified
+   version must be marked in reasonable ways as different from the original
+   version, for example by a note that it was modified and by a name or
+   version string that tells it apart.
+
+No other additional terms apply.
+
+Not affiliated with or endorsed by SNK. THE KING OF FIGHTERS and KOF are
+trademarks of their owner.
+
+-------------------------------------------------------------------------------
+
+TRADUÇÃO INFORMATIVA (em caso de divergência, vale o texto em inglês acima)
+
+KOF XI Recomp
+Copyright (C) 2026 Tel Santana Leite e colaboradores do KOF XI Recomp
+https://github.com/Tel-BR/kof-xi-recomp
+
+LICENÇAS
+
+- Código: GNU General Public License versão 3 (veja LICENSE), com os termos
+  adicionais abaixo. SPDX: GPL-3.0-only.
+- Documentação (arquivos Markdown em docs/, GLOSSARY.md e README.md):
+  Creative Commons Atribuição-CompartilhaIgual 4.0 Internacional
+  (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br
+- Componentes de terceiros mantêm as próprias licenças. Veja
+  THIRD_PARTY_NOTICES.md.
+- Este repositório não contém nada dos jogos. Cada usuário fornece as
+  próprias imagens de disco.
+
+TERMOS ADICIONAIS PELA SEÇÃO 7 DA GNU GPL VERSÃO 3
+
+Estes termos complementam a GNU GPL versão 3 para o material deste
+repositório cujo copyright pertence a Tel Santana Leite e aos colaboradores
+do KOF XI Recomp, inclusive as contribuições deles dentro de arquivos que
+vêm de outros projetos (como os patches do runtime). Eles não se aplicam a
+código de terceiros, que mantém os próprios termos.
+
+1. Atribuição (seção 7(b)). Quem distribuir este material, ou uma obra
+   baseada nele, deve preservar os avisos de copyright e manter a atribuição
+   abaixo, ou uma equivalente razoável que cite os mesmos autores e aponte
+   para o mesmo repositório:
+
+       Based on KOF XI Recomp by Tel Santana Leite and contributors
+       https://github.com/Tel-BR/kof-xi-recomp
+
+   A atribuição deve aparecer nos Avisos Legais Apropriados da obra (por
+   exemplo, um item "Sobre" ou "Créditos" na interface). Se a obra não tiver
+   interface interativa, deve aparecer na documentação ou no README.
+
+2. Origem e versões modificadas (seção 7(c)). É proibido falsear a origem
+   deste material ou apresentá-lo como obra própria. Uma versão modificada
+   deve ser identificada de forma razoável como diferente da original, por
+   exemplo com um aviso de que foi modificada e um nome ou número de versão
+   que a distinga.
+
+Nenhum outro termo adicional se aplica.
+
+Sem afiliação ou endosso da SNK. THE KING OF FIGHTERS e KOF são marcas do
+respectivo titular.

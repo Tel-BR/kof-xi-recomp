@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """The four launcher screens (Home, Options, Configure Controls, Starting the game), drawn on transparent layers.
 
 Each `draw_*` function returns a Frame: the layer, the clickable regions (Hit) and the order the Tab key follows.

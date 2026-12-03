@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """Keyboard controls as the runner reads them from game.ini:
 
     key_cross = 321, 49        (up to two GLFW key codes per button; Player 1)

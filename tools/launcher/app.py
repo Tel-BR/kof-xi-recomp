@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """The launcher window (tkinter + Pillow). Windows is the target platform.
 
 Run from the repo root:  python -m tools.launcher   (or run_launcher.bat)

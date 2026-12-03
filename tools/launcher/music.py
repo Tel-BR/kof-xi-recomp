@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """Launcher music: a short original loop synthesized here (no song or audio file is shipped).
 
 A track can replace the synthesized loop without touching the code: put a 16-bit PCM WAV at

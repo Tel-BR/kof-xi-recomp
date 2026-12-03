@@ -1,4 +1,7 @@
 @echo off
+rem SPDX-License-Identifier: GPL-3.0-only
+rem Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+rem Additional terms under GPLv3 section 7 apply: see NOTICE.
 rem Disc prototype of the native launcher (ADR-0007). Build first (see README.md), then run this from anywhere.
 rem Keys: B start (fake startup), Enter finish, O settings position, V vsync, F11 fullscreen, Esc back/quit. Drag the disc.
 setlocal

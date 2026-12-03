@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """The launcher picture: geometry, the screens' clickable regions, scrolling and a render of every view.
 
 These run without a window: the screens draw on Pillow layers. The disc uses a small texture here to stay fast."""

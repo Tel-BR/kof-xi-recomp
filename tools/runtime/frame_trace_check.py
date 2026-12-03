@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """Acceptance run for the frame boundary and input latch (ticket #31, parent #6).
 
 Runs the real runtime several times on the same power-on ``.p2m2`` replay, each time with

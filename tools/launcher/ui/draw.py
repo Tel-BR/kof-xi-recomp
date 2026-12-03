@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """Drawing primitives for the launcher UI: anti-aliased pills and rounded rectangles, text with a stroke behind the
 fill, white halos, and the helpers the screens need to place text. Everything draws on a transparent RGBA Surface that
 the scene stacks over the disc."""

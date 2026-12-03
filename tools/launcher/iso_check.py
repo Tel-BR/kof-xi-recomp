@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """Check that a player-selected disc image is the original US release (ADR-0003).
 
 Only the ranges that are needed are read: the ISO 9660 descriptor, the root directory, SYSTEM.CNF

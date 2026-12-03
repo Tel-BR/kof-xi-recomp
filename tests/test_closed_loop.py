@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """Tests for the closed-loop menu probe's frame classifiers (issue #12).
 
 Frames are synthetic arrays shaped like the 640x448 runtime captures; no game images.

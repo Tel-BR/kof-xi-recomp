@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """The launcher disc, drawn with Pillow from the numbers of the original artwork (reference/launcher-disc.svg).
 
 DiscArt.flat(t) is the disc face in its own plane at time t (colour cycle, sheen, reflections, etched lines).

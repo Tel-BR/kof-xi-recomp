@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """Starting the runner and following its startup from what it prints.
 
 The runner's output goes to two log files (like run_game.bat does), not to pipes, so the game keeps

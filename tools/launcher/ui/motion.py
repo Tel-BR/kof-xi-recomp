@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """Timing and motion of the launcher disc, ported from the V2 reference (disc-motion.js, boot-disc.js and the CSS
 transitions). Pure math: no drawing. Every value follows elapsed time, never the number of frames drawn."""
 

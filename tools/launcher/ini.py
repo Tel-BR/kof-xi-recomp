@@ -1,3 +1,6 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Copyright (C) 2026 Tel Santana Leite and KOF XI Recomp contributors
+# Additional terms under GPLv3 section 7 apply: see NOTICE.
 """Lossless reader/writer for the runner's game.ini.
 
 The launcher edits only the keys it owns. Every other line (paths, comments, options the
